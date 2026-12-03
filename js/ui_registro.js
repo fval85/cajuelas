@@ -70,8 +70,8 @@ export function crearRegistro(nav) {
 
   async function elegirSociedad() {
     const co = cosecha();
-    if (!co) { sinCatalogo('Primero elija la cosecha activa en Ajustes (o reciba el catálogo de Google Sheets).'); return; }
-    if (!co.sociedades.length) { sinCatalogo(`La cosecha «${co.nombre}» todavía no tiene sociedades. Reciba el catálogo desde Google Sheets en Ajustes.`); return; }
+    if (!co) { sinCatalogo('Todavía no ha llegado el catálogo a este equipo. Abra Ajustes, revise el «Nombre de este equipo» y toque «Actualizar catálogo y usuarios».'); return; }
+    if (!co.sociedades.length) { sinCatalogo(`La cosecha «${co.nombre}» no tiene sociedades para este equipo. En Ajustes revise el «Nombre de este equipo» y toque «Actualizar catálogo y usuarios».`); return; }
     const v = await elegir(`Sociedad de ${co.nombre}`, co.sociedades.map((s) => ({ etiqueta: s.nombre, valor: s.nombre })));
     if (v === undefined) return;
     if (normalizar(selSociedad) !== normalizar(v)) persona.input.value = '';
@@ -87,7 +87,7 @@ export function crearRegistro(nav) {
     selFinca = v; validarSeleccion(); pintar();
   }
   function sinCatalogo(texto) {
-    aviso('Sin datos', texto + '\n\nEn Ajustes > Administración use «Recibir catálogo de Google Sheets».');
+    aviso('Sin datos', texto);
   }
 
   async function elegirPrecio(fila, btn) {
@@ -328,7 +328,7 @@ export function crearRegistro(nav) {
       }
       todas = todas.concat(delDia);
     }
-    if (configurado()) nota = conexion ? 'Datos de todos los dispositivos (Google Sheets).' : `Sin conexión con la hoja (${falla}). Solo comprobantes de este dispositivo.`;
+    if (configurado()) nota = conexion ? 'Datos de todos los dispositivos (servidor).' : `Sin conexión con la hoja (${falla}). Solo comprobantes de este dispositivo.`;
     const deSoc = todas.filter((l) => n(l.sociedad) === n(f.sociedad) && usuarioCoincide(l.usuario, f.usuario));
     return armarResumen(co, p.desde, f.sociedad, deSoc, `${nota} Usuario: ${f.usuario || 'todos'}.`, p.hasta);
   }

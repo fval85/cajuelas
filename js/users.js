@@ -1,7 +1,7 @@
 // Usuarios y permisos. La lista viene de la hoja «Usuarios» de Google Sheets (con el PIN ya convertido en huella
 // por el Web App) y se guarda en el dispositivo para poder entrar sin conexión.
 import { h, clear, normalizar, confirmar } from './util.js';
-import { db, syncCfg, configurado } from './store.js';
+import { db, deviceName, syncCfg, configurado } from './store.js';
 import { postJson, rpcSupa } from './sync.js';
 import { SUPA } from './config_supa.js';
 
@@ -83,7 +83,7 @@ export async function cambiarPin(actual, nuevo) {
 async function entrarSupa(nombre, pin) {
   const nom = String(nombre).trim();
   const h = await huella(nom, pin);
-  const r = await rpcSupa('login', { p_nombre: nom, p_hash: h, p_dispositivo: db.get('device_name', '') || db.get('device_auto', '') }, 20000);
+  const r = await rpcSupa('login', { p_nombre: nom, p_hash: h, p_dispositivo: deviceName() }, 20000);
   if (r.json && r.json.success === true) {
     const perfil = r.json.usuario;
     db.set('sesion', { nombre: perfil.nombre, token: r.json.token, perfil, t: Date.now() });

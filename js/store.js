@@ -78,9 +78,18 @@ export function configurado() {
   const { url, token } = syncCfg();
   return url.startsWith('https://script.google.com/') && token.trim() !== '';
 }
+/** Guarda el nombre de este equipo (el catálogo se reparte por dispositivo). */
+export function guardarDispositivo(nombre) { db.set('device_name', String(nombre || '').trim()); }
+/** ¿El nombre actual es el del usuario o uno automático (no se ha fijado ninguno)? */
+export function dispositivoFijado() { return !!db.get('device_name', ''); }
 export function deviceName() {
   const n = syncCfg().device;
   if (n) return n;
+  // 2.29.1: si el teléfono se quedó sin nombre (datos borrados o app reinstalada) se usa el del
+  // usuario que entró, para que el catálogo le siga llegando en vez de quedar como WEB-XXXXXX.
+  const s = db.get('sesion', null);
+  const us = s && (s.nombre || (s.perfil && s.perfil.nombre));
+  if (us && String(us).trim()) return String(us).trim();
   let id = db.get('device_auto', '');
   if (!id) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(3))).map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();

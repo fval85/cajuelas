@@ -1,6 +1,6 @@
 // Pestaña «Ajustes»: pantalla simple para el usuario y una zona de administración.
 import { h, clear, toast, aviso, confirmar, elegir, dialogo, formulario, normalizar, fmtMoney, plainNumber, parseQty, stampCorto, VERSION } from './util.js';
-import { db, cat, bol, syncCfg, guardarSyncCfg, configurado, deviceName, cosechaActiva, aplicarConfigHoja, modoPruebas, cambiarModo, borrarDatosOperativos,
+import { db, cat, bol, syncCfg, guardarDispositivo, dispositivoFijado, configurado, deviceName, cosechaActiva, aplicarConfigHoja, modoPruebas, cambiarModo, borrarDatosOperativos,
   reemplazarDesdeHoja, reemplazarBoletosDesdeHoja } from './store.js';
 import { cuantosPendientes, enviarPendientes, descartarPendientes, probar, descargarCatalogo, alCambiarPendientes, postJson, historicos, exportaciones } from './sync.js';
 import { TEMAS, TEXTOS, TABS, ajuste, guardarAjuste, aplicarApariencia } from './apariencia.js';
@@ -36,7 +36,7 @@ export async function actualizarCatalogo(manual, alCambiar) {
   const av = (t, x) => { if (manual) aviso(t, x); };
   if (!r.ok) return av('No se pudo actualizar', r.message + '\n\nEl catálogo del dispositivo no se modificó.');
   if (![r.estructura, r.personas, r.beneficios, r.diario, r.bolFichas, r.bolOficinas].some((a) => a.length)) {
-    return av('El servidor no tiene datos', `No hay filas para el dispositivo «${device}» (ni filas con la columna Dispositivo vacía). El catálogo no se modificó. Revise que el nombre del dispositivo coincida con el de la hoja.`);
+    return av('El servidor no tiene datos', `No hay nada en el servidor para el equipo «${device}». El catálogo no se modificó.\n\nRevise en Ajustes que el nombre de este equipo sea el que el administrador registró (normalmente el nombre del usuario).`);
   }
   let { cambio, texto } = reemplazarDesdeHoja(r.estructura, r.personas, r.beneficios, r.diario);
   if (aplicarConfigHoja(r.config)) cambio = true;
@@ -148,6 +148,15 @@ export function crearAjustes(nav) {
       } });
       if (v) toast('Listo: su PIN se cambió. Úselo la próxima vez que entre.', 5000);
     } }) : null;
+    const fEquipo = filaAj({ ic: '📱', t: 'Nombre de este equipo', s: `${deviceName()}${dispositivoFijado() ? '' : ' · automático'}`, onclick: async () => {
+      const v = await formulario('Nombre de este equipo', [{ etiqueta: 'Nombre', valor: deviceName() }],
+        { ok: 'Guardar', detalle: 'Debe ser igual al que el administrador registró en el catálogo (por ejemplo su nombre). Si lo cambia por otro, este equipo dejará de recibir sus fincas y sus boletos.' });
+      if (!v) return;
+      guardarDispositivo(v[0]);
+      toast(`Este equipo se llama «${deviceName()}». Actualizando catálogo…`, 4000);
+      await actualizarCatalogo(true, () => { /* lo refresca la pantalla */ });
+      pintar();
+    } });
     const fApar = filaAj({ ic: '🎨', t: 'Apariencia', s: 'Tema y tamaño de texto', onclick: () => { vista = 'apariencia'; pintar(); } });
     const fNov = filaAj({ ic: '✨', t: 'Novedades de la versión', s: `Qué hay de nuevo en ${VERSION}`, onclick: () => { vista = 'novedades'; pintar(); } });
     const fBuscar = filaAj({ ic: '⬆', t: 'Buscar actualización de la app', onclick: () => window.__buscarActualizacion && window.__buscarActualizacion() });
@@ -155,7 +164,7 @@ export function crearAjustes(nav) {
     const head = [banda('Ajustes')];
     if (!esAdmin) {
       // Lista simple para quien no administra.
-      raiz.append(...head, grupo(fCuenta, fPin, fAct, fPend), grupo(fApar, fNov, fBuscar, fAlm));
+      raiz.append(...head, grupo(fCuenta, fPin, fAct, fPend), grupo(fApar, fEquipo, fNov, fBuscar, fAlm));
       infoAlmacenamiento(fAlm);
     } else {
       const datos = [fAct, fPend, filaAj({ ic: '📚', t: 'Catálogo recibido', s: 'Cosechas, sociedades y fincas', onclick: () => { vista = 'catalogo'; pintar(); } }),
@@ -163,7 +172,7 @@ export function crearAjustes(nav) {
       const conexion = [
         filaAj({ ic: '🔌', t: 'Estado de conexiones', s: 'Probar el servidor, usuarios, catálogo y reportes', onclick: () => { vista = 'conexiones'; pintar(); } })
       ];
-      const dispositivo = [fApar, esComputadora() ? filaAj({ ic: '🖨', t: 'Impresora de 80 mm', s: `Ancho ${anchoMm()} mm`, onclick: () => { vista = 'impresion'; pintar(); } }) : null, fNov, fBuscar, fDiag, fAlm];
+      const dispositivo = [fApar, fEquipo, esComputadora() ? filaAj({ ic: '🖨', t: 'Impresora de 80 mm', s: `Ancho ${anchoMm()} mm`, onclick: () => { vista = 'impresion'; pintar(); } }) : null, fNov, fBuscar, fDiag, fAlm];
       const pend = pendientesAdmin();
       const tarjetaPend = pend.length ? h('section', { class: 'tarjeta pl-pendientes' }, h('b', null, `Pendientes (${pend.length})`),
         ...pend.map((p) => h('button', { type: 'button', class: 'pend-fila', onclick: () => { if (p.accion === 'enviar') enviarAhora(); else if (p.accion === 'actualizar') window.__buscarActualizacion && window.__buscarActualizacion(); else if (p.accion === 'catalogo') actualizarTodo(); } },

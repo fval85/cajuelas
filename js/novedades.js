@@ -1,5 +1,10 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.29.1', t: [
+    'Si el teléfono se quedó sin nombre de equipo (datos borrados o app reinstalada), ahora usa el nombre del usuario que entró, así el catálogo le vuelve a llegar solo.',
+    'Ajustes: nueva línea «Nombre de este equipo» para verlo y corregirlo.',
+    'Mensajes más claros cuando no llega el catálogo (ya no hablan de hojas de Google).'
+  ] },
   { v: '2.29.0', t: [
     'Reportes › Café recibido: junto a «Toda la cosecha» y «Filtros» hay un botón «Ver gráficos». Los gráficos quedan escondidos hasta tocarlo; el resumen y la tabla siempre se ven.',
     'El botón «Compartir PDF» ya no flota sobre la pantalla: queda al final del reporte (también en Ventas de exportación).',
