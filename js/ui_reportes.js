@@ -1,7 +1,7 @@
 // Pestaña «Reportes» (solo administradores): comparativos de cosechas con los datos del Google Sheet «Históricos».
 import { h, clear, toast, elegir, normalizar, diaHoy, ahoraTxt, confirmar, dialogo } from './util.js';
 import { puede } from './users.js';
-import { modoPruebas } from './store.js';
+import { modoPruebas, cosechaActiva } from './store.js';
 import { historicos } from './sync.js';
 import { pasarDiaFlujo } from './ui_pasar_hist.js';
 import { elegirVarios } from './util.js';
@@ -378,7 +378,8 @@ export function crearReportes(nav) {
   const prog = { on: false, fin: false, pct: 0, t: 0 };
   const barraProg = h('div', { class: 'barra-prog', role: 'progressbar', 'aria-label': 'Descargando datos' }, h('div', { class: 'bp-pista' }, h('i')), h('b', null, '0%'));
   const ocupado = () => cargando || exp.ocupado() || cafeF.ocupado();
-  const opcHub = { alRefrescar: actualizarTodo, ocultar: () => ocultar, gira: ocupado, etiqueta: () => (datos && f.cos ? `Cosecha ${f.cos} · hasta ${fmtFechaDMA(f.corte || ref())}` : '') };
+  const opcHub = { alRefrescar: actualizarTodo, ocultar: () => ocultar, gira: ocupado, etiqueta: () => (datos && f.cos ? `Cosecha ${f.cos} · hasta ${fmtFechaDMA(f.corte || ref())}` : ''),
+    cosecha: () => { const c = cosechaActiva() || (datos && f.cos) || ''; return c ? 'Cosecha ' + c : ''; } };   // 2.30.0: cada tarjeta pone su propia fecha
   function dibujarBarra() { barraProg.querySelector('i').style.width = prog.pct.toFixed(0) + '%'; barraProg.querySelector('b').textContent = prog.pct.toFixed(0) + '%'; barraProg.setAttribute('aria-valuenow', prog.pct.toFixed(0)); }
   function syncProg() {
     tarjAcciones.classList.toggle('desc', ocupado());

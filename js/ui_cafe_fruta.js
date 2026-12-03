@@ -4,6 +4,7 @@ import { h, clear, toast, confirmar, diaHoy, elegir, ahoraTxt } from './util.js'
 import { boton as botonUi, verDocumento } from './ui.js';
 import { cargarFuentes, paginasReporte } from './draw.js';
 import { cafeFruta } from './sync.js';
+import { fmtFechaDMA } from './rep_calc.js';
 import { puede } from './users.js';
 import { leerArchivoTabla } from './leer_tabla.js';
 import { descargar, xlsx } from './files.js';
@@ -85,26 +86,37 @@ export function crearCafeFruta({ abrir, volver, alCambiar }) {
     alCambiar && alCambiar(); pintar();
   }
 
+  /** Fecha propia de esta tarjeta: hasta el último recibo cargado (antes se mostraba la de Históricos). */
+  function etiquetaPropia(opc) {
+    const base = opc.cosecha ? opc.cosecha() : '';
+    const ult = (res && res.recibos || []).reduce((m, r) => (r.fecha > m ? r.fecha : m), '');
+    if (!base && !ult) return '';
+    return (base ? base + (ult ? ' · ' : '') : '') + (ult ? 'hasta ' + fmtFechaDMA(ult) : '');
+  }
+
   // ---------- Tarjeta del inicio de Reportes ----------
   function tarjetaHub(opc = {}) {
     const refBtn = h('button', { type: 'button', class: 'hub-ref' + (cargando ? ' gira' : ''), 'aria-label': 'Actualizar todo', onclick: (e) => { e.stopPropagation(); opc.alRefrescar && opc.alRefrescar(); } }, '↻');
     const cab3 = h('div', { class: 'fuente-cab' }, h('h3', null, '🍒 Café en fruta · VOLCAFE'));
     if (!res) return h('div', { class: 'fuente vacia hub-fuente' }, refBtn, cab3, h('p', { class: 'sub' }, cargando ? 'Descargando datos…' : error ? '⚠ ' + error : 'Toque ↻ para traer los recibos.'));
-    const etq = opc.etiqueta ? opc.etiqueta() : '';
+    // 2.30.0: una fila por tipo (NESPRESSO AAA, MADURO CONVENCIONAL…) y fecha propia de esta tarjeta.
+    const etq = etiquetaPropia(opc);
     const nRec = res.tipos.reduce((t, x) => t + x.recibos, 0), totCaj = res.tipos.reduce((t, x) => t + Number(x.cajuelas || 0), 0);
-    const tm = res.tipos.find((t) => t.maximo);
-    const izq = h('div', null, h('p', { class: 'hub-et' }, 'Cajuelas'), h('p', { class: 'hub-v' }, n2(totCaj)), h('p', { class: 'sub' }, `${n2(fan(totCaj))} fanegas · ${plural(nRec, 'recibo', 'recibos')}`));
-    let der = h('div', null, h('p', { class: 'hub-et' }, 'Avance'), h('p', { class: 'hub-v' }, '—'), h('p', { class: 'sub' }, 'Sin tope definido'));
-    let pie = [];
-    if (tm) {
-      const fa = fan(tm.cajuelas), pct = Math.min(100, Math.round(fa / tm.maximo * 100)), falta = Math.max(0, tm.maximo - fa);
-      der = h('div', null, h('p', { class: 'hub-et' }, tm.tipo), h('p', { class: 'hub-v' }, pct + ' %'), h('p', { class: 'sub' }, `${n2(fa)} de ${num(tm.maximo, 0)} fanegas`));
-      const otros = res.tipos.filter((t) => !t.maximo && t.recibos > 0).map((t) => `${tipoCorto(t.tipo)} ${n2(fan(t.cajuelas))} fanegas`);
-      pie = [h('div', { class: 'progreso', role: 'img', 'aria-label': `${pct}% entregado` }, h('i', { style: `width:${pct}%` })),
-        h('p', { class: 'sub' }, (falta > 0 ? `Faltan ${n2(falta)} fanegas (${n2(falta * CAJ_FANEGA)} cajuelas)` : 'Contrato completo ✓') + (otros.length ? ' · ' + otros.join(' · ') : ''))];
-    }
+    const conDatos = res.tipos.filter((t) => t.recibos > 0 || t.maximo);
+    const orden = [...(conDatos.length ? conDatos : res.tipos)].sort((a, b) => (b.maximo ? 1 : 0) - (a.maximo ? 1 : 0) || Number(b.cajuelas || 0) - Number(a.cajuelas || 0));
+    const filas = orden.map((t) => {
+      const fa = fan(t.cajuelas);
+      const cab = h('div', { class: 'cf-hf-cab' }, h('b', null, t.tipo), h('span', { class: 'hub-v' }, n2(t.cajuelas)));
+      if (!t.maximo) return h('div', { class: 'cf-hf' }, cab, h('p', { class: 'sub' }, `${n2(fa)} fanegas · ${plural(t.recibos, 'recibo', 'recibos')} · sin tope`));
+      const pct = Math.min(100, Math.round(fa / t.maximo * 100)), falta = Math.max(0, t.maximo - fa);
+      return h('div', { class: 'cf-hf' }, cab,
+        h('p', { class: 'sub' }, `${n2(fa)} fanegas · ${plural(t.recibos, 'recibo', 'recibos')} · ${pct} % del tope`),
+        h('div', { class: 'progreso', role: 'img', 'aria-label': `${pct}% entregado` }, h('i', { style: `width:${pct}%` })),
+        h('p', { class: 'sub' }, falta > 0 ? `Faltan ${n2(falta)} fanegas (${n2(falta * CAJ_FANEGA)} cajuelas)` : 'Contrato completo ✓'));
+    });
+    const total = h('p', { class: 'sub cf-hf-tot' }, `Total ${n2(totCaj)} cajuelas · ${plural(nRec, 'recibo', 'recibos')}`);
     return h('div', { class: 'fuente toque hub-fuente' + (cargando ? ' carga' : ''), role: 'button', tabindex: '0', onclick: () => { ir('inicio'); abrir(); } }, refBtn, cab3, etq ? h('p', { class: 'hub-fecha' }, h('i'), etq) : null,
-      h('div', { class: 'hub-dos' }, izq, der), ...pie, h('span', { class: 'hub-flecha', 'aria-hidden': 'true' }, '›'));
+      ...filas, total, h('span', { class: 'hub-flecha', 'aria-hidden': 'true' }, '›'));
   }
 
   // ---------- Pantallas ----------
