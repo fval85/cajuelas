@@ -395,3 +395,13 @@ body > .velo { z-index: 120; }
 .bc-fila.dos .bc-btn, .bc-fila.dos .bc-btn:first-child { flex: 1 1 auto; min-width: 0; padding: 8px 7px; font-size: 13px; letter-spacing: -.1px; }
 .compartir-fijo { position: static !important; margin: 14px 0 6px; }
 .bc-btn.activo { background: var(--verde); color: #fff; }
+
+/* 2.30.0 Tarjeta de Café en fruta: una fila por tipo */
+.cf-hf { padding: 8px 0; border-top: 0.5px solid var(--linea, #e2e7eb); }
+.cf-hf:first-of-type { border-top: 0; padding-top: 2px; }
+.cf-hf-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cf-hf-cab b { font-size: 14px; }
+.cf-hf-cab .hub-v { font-size: 20px; }
+.cf-hf .progreso { margin-top: 6px; }
+.cf-hf-tot { margin-top: 8px; padding-top: 8px; border-top: 0.5px solid var(--linea, #e2e7eb); }
+@media (prefers-color-scheme: dark) { .cf-hf, .cf-hf-tot { border-color: #2c3238; } }

@@ -1,5 +1,9 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.30.0', t: [
+    'Reportes › tarjeta de Café en fruta · VOLCAFE: ahora muestra una línea por tipo (NESPRESSO AAA y MADURO CONVENCIONAL) con sus cajuelas, fanegas y recibos, y la barra de avance del que tiene tope. El total va abajo. Ya no hay que entrar a filtrar para verlos por aparte.',
+    'La fecha de esa tarjeta ahora es la suya (hasta el último recibo cargado). Antes mostraba la fecha de Café recibido, por eso parecía desactualizada hasta que se pasaba el día a Históricos.'
+  ] },
   { v: '2.29.1', t: [
     'Si el teléfono se quedó sin nombre de equipo (datos borrados o app reinstalada), ahora usa el nombre del usuario que entró, así el catálogo le vuelve a llegar solo.',
     'Ajustes: nueva línea «Nombre de este equipo» para verlo y corregirlo.',
