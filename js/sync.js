@@ -1,5 +1,5 @@
 // Sincronización con el Web App de Google Apps Script (misma hoja que usa la app Android).
-import { db, syncCfg, configurado } from './store.js';
+import { db, deviceName, syncCfg, configurado } from './store.js';
 import { SUPA } from './config_supa.js';
 import { VERSION } from './util.js';
 
@@ -281,7 +281,7 @@ export async function latido(forzar = false) {
     const pend = resumenPendientes(), firma = JSON.stringify(pend);
     if (!forzar && firma === ultFirma && Date.now() - ultLatido < 5 * 60000) return;
     ultLatido = Date.now(); ultFirma = firma;
-    await rpcSupa('api', { p_token: ses.token, p: { action: 'latido', version: VERSION, dispositivo: db.get('device_name', '') || '', pendientes: pend } }, 15000);
+    await rpcSupa('api', { p_token: ses.token, p: { action: 'latido', version: VERSION, dispositivo: deviceName(), pendientes: pend } }, 15000);
   } catch { /* nada: es solo informativo */ }
 }
 /** Cuando cambian los pendientes, espera 15 segundos (por si salen varios seguidos) y avisa una sola vez. */

@@ -130,7 +130,7 @@ export function crearBoletos(nav) {
     if (!soc || !fichas.length) {
       const hay = bc() && bc().sociedades.length;
       cajaFichas.append(h('p', { class: 'nota' }, !cosechaNombre() ? 'Primero elija la cosecha activa en Ajustes.'
-        : !hay ? `No hay sociedades o fichas para la cosecha «${cosechaNombre()}». Reciba el catálogo de Google Sheets en Ajustes.`
+        : !hay ? `No hay sociedades o fichas para la cosecha «${cosechaNombre()}». En Ajustes revise el «Nombre de este equipo» y toque «Actualizar catálogo y usuarios».`
         : soc ? (otro ? `El dispositivo «${selDest}» no tiene fichas de «${soc.nombre}» en la hoja «Boletos Fichas».` : `La sociedad «${soc.nombre}» no tiene fichas en la hoja «Boletos Fichas».`) : 'Seleccione la sociedad: aquí aparecerán solo las fichas (colores) de esa sociedad.'));
       infoSaldo.textContent = soc ? 'Sin fichas configuradas' : 'Seleccione la sociedad';
       return;
@@ -154,7 +154,7 @@ export function crearBoletos(nav) {
     if (!otro && totalRec) infoSaldo.append(h('br'), h('b', null, `Recibido hoy del administrador: ${totalRec} fichas`));
   }
 
-  function sinDatos(t) { aviso('Sin datos', t + ' Cárguelas en la hoja de Google y use «Recibir catálogo» en Ajustes.'); }
+  function sinDatos(t) { aviso('Sin datos', t + ' Pídaselas al administrador y luego toque «Actualizar catálogo y usuarios» en Ajustes.'); }
   async function elegirOficina() {
     const l = bc() ? bc().oficinas : [];
     if (!l.length) return sinDatos('Todavía no hay oficinas para esta cosecha.');
@@ -327,7 +327,7 @@ export function crearBoletos(nav) {
       admin ? etiqueta('Usuario (solo para «Comprobantes emitidos»)') : null, admin ? pUs : null,
       h('label', { class: 'radio' }, solo, ' Solo movimientos de este dispositivo'),
       !admin && nombreUsuario() ? h('p', { class: 'nota' }, `«Comprobantes emitidos» solo incluye los que emitió ${nombreUsuario()}.`) : null,
-      h('p', { class: 'nota' }, 'Con Internet usa los datos de Google Sheets (todos los dispositivos); sin conexión, solo los de este dispositivo.')
+      h('p', { class: 'nota' }, 'Con Internet usa los datos del servidor (todos los dispositivos); sin conexión, solo los de este dispositivo.')
     ];
     dialogo({
       titulo: 'Reportes de Boletos', cuerpo,
@@ -367,7 +367,7 @@ export function crearBoletos(nav) {
       paginas = reporteMovimientos(filas, cosecha, desde, hasta, `Sociedad: ${sociedad || 'todas'} · Dispositivo: ${soloMio ? disp : 'todos'}`);
       nombre = 'boletos_movimientos.pdf';
     }
-    const nota = usarRemoto ? 'Datos de todos los dispositivos (Google Sheets).' : remoto ? `Sin conexión con la hoja (${remoto.error}). Solo movimientos de este dispositivo.` : 'Sin sincronización configurada. Solo movimientos de este dispositivo.';
+    const nota = usarRemoto ? 'Datos de todos los dispositivos (servidor).' : remoto ? `Sin conexión con la hoja (${remoto.error}). Solo movimientos de este dispositivo.` : 'Sin sincronización configurada. Solo movimientos de este dispositivo.';
     verDocumento({ titulo: modo === 'det' ? 'Comprobantes de Boletos' : esInventario ? 'Inventario de Boletos' : 'Movimientos y saldos', paginas, nombrePdf: nombre, ancho: true, intro: nota, textoCompartir: 'Reporte de Boletos. ' + nota });
   }
 

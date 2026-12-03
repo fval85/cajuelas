@@ -105,7 +105,7 @@ export function crearDiario(nav) {
     revisarCuart(true);
   });
 
-  function sinDatos(t) { aviso('Sin datos', t + '\n\nEn Ajustes > Administración use «Recibir catálogo de Google Sheets».'); }
+  function sinDatos(t) { aviso('Sin datos', t + '\n\nEn Ajustes toque «Actualizar catálogo y usuarios».'); }
   async function elegirBeneficio() {
     const co = cosecha(), lista = beneficios();
     if (!co) return sinDatos('Primero elija la cosecha activa en Ajustes.');
@@ -303,7 +303,7 @@ export function crearDiario(nav) {
     ], { buscar: false });
     if (!cual) return;
     await cargarFuentes();
-    const nota = (usarRemoto ? 'Datos de todos los teléfonos (Google Sheets).' : remoto ? `Sin conexión con la hoja (${remoto.error}). Solo recibos de este dispositivo.` : 'Sin sincronización configurada. Solo recibos de este dispositivo.') + (usuarioFiltro ? ` Usuario: ${usuarioFiltro}.` : '');
+    const nota = (usarRemoto ? 'Datos de todos los teléfonos (servidor).' : remoto ? `Sin conexión con la hoja (${remoto.error}). Solo recibos de este dispositivo.` : 'Sin sincronización configurada. Solo recibos de este dispositivo.') + (usuarioFiltro ? ` Usuario: ${usuarioFiltro}.` : '');
     const sello = unDia ? desde.replace(/-/g, '') : `${desde.replace(/-/g, '')}_${hasta.replace(/-/g, '')}`;
     const det = () => paginasResumenDiario(ord, desde, hasta), sim = () => paginasResumenSimple(ord, desde, hasta);
     const texto = 'Resumen de café recibido. ' + nota;
