@@ -405,3 +405,9 @@ body > .velo { z-index: 120; }
 .cf-hf .progreso { margin-top: 6px; }
 .cf-hf-tot { margin-top: 8px; padding-top: 8px; border-top: 0.5px solid var(--linea, #e2e7eb); }
 @media (prefers-color-scheme: dark) { .cf-hf, .cf-hf-tot { border-color: #2c3238; } }
+
+/* 2.31.0 · Personas con tarjeta: buscador comparativo */
+.pc-caja { padding: 10px 12px; margin-bottom: 10px; } .pc-caja.pc-dif { border-color: #f59e0b; }
+.pc-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .pc-cab .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; } .pc-cab small { color: var(--gris); font-size: 12px; }
+.pc-fila { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-top: 1px solid var(--borde); font-size: 15px; cursor: pointer; } .pc-fila small { color: var(--gris); font-size: 12px; }
+.pc-fila.pc-raro { background: #fef3c7; border-radius: 8px; color: #92400e; }

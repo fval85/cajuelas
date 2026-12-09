@@ -1,5 +1,9 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.31.0', t: [
+    'Ajustes › Personas con tarjeta (administradores): al buscar un nombre, cada persona sale en una tarjeta con una fila por usuario y los últimos 4 dígitos de su tarjeta. Dice «Coinciden» o «No coinciden» y resalta la fila distinta, para comparar usuarios sin cambiar de sesión.',
+    'Tocar una fila abre a la persona para editarla, como antes.'
+  ] },
   { v: '2.30.0', t: [
     'Reportes › tarjeta de Café en fruta · VOLCAFE: ahora muestra una línea por tipo (NESPRESSO AAA y MADURO CONVENCIONAL) con sus cajuelas, fanegas y recibos, y la barra de avance del que tiene tope. El total va abajo. Ya no hay que entrar a filtrar para verlos por aparte.',
     'La fecha de esa tarjeta ahora es la suya (hasta el último recibo cargado). Antes mostraba la fecha de Café recibido, por eso parecía desactualizada hasta que se pasaba el día a Históricos.'

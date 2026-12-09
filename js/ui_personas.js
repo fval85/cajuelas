@@ -85,9 +85,33 @@ export function pintarPersonas({ raiz, irInicio }) {
     q.addEventListener('input', () => {
       const t = norm(q.value).trim();
       if (!t) return pintarGrupos();
-      clear(zona); pintarPersonas2(zona, lista.filter((p) => norm(p.nombre).includes(t) || p.tarjeta.includes(t.replace(/\D/g, '') || '§')));
+      clear(zona); pintarComparacion(zona, lista.filter((p) => norm(p.nombre).includes(t) || p.tarjeta.includes(t.replace(/\D/g, '') || '§')));
     });
     pintarGrupos();
+  }
+  // Buscador: una tarjeta por persona (nombre + sociedad) con una fila por usuario y si la tarjeta coincide entre usuarios.
+  function pintarComparacion(zona, ps) {
+    if (!ps.length) { zona.append(h('p', { class: 'nota' }, 'Ninguna persona coincide.')); return; }
+    const gk = (p) => norm(p.nombre).trim() + '|' + p.sociedad;
+    const claves = new Set(ps.map(gk));
+    const grupos = new Map();
+    lista.filter((p) => claves.has(gk(p))).forEach((p) => {
+      if (!grupos.has(gk(p))) grupos.set(gk(p), { nombre: p.nombre, sociedad: p.sociedad, filas: [] });
+      p.items.forEach((i) => grupos.get(gk(p)).filas.push({ usuario: i.usuario, codigo: i.codigo, tarjeta: p.tarjeta || '', p }));
+    });
+    const todos = [...grupos.values()];
+    todos.slice(0, 100).forEach((g) => {
+      g.filas.sort((a, b) => a.usuario.localeCompare(b.usuario));
+      const cuenta = {}; g.filas.forEach((f) => { cuenta[f.tarjeta] = (cuenta[f.tarjeta] || 0) + 1; });
+      const distintas = Object.keys(cuenta).length, mayor = Math.max(...Object.values(cuenta));
+      const mayoria = Object.keys(cuenta).find((k) => cuenta[k] === mayor && Object.values(cuenta).filter((n) => n === mayor).length === 1);
+      const estado = g.filas.length < 2 ? chip('Solo 1 usuario', 'gris') : distintas === 1 ? chip('✓ Coinciden', 'verde') : chip('⚠ No coinciden', 'ambar');
+      zona.append(h('div', { class: 'tarjeta pc-caja' + (distintas > 1 ? ' pc-dif' : '') },
+        h('div', { class: 'pc-cab' }, h('span', { class: 'tx' }, h('b', null, g.nombre), h('small', null, corta(g.sociedad))), estado),
+        ...g.filas.map((f) => h('div', { class: 'pc-fila' + (distintas > 1 && f.tarjeta !== mayoria ? ' pc-raro' : ''), role: 'button', tabindex: '0', onclick: () => persona(f.p) },
+          h('span', null, f.usuario, h('small', null, ` (cód. ${f.codigo})`)), h('b', null, mascara(f.tarjeta))))));
+    });
+    if (todos.length > 100) zona.append(h('p', { class: 'nota' }, `Mostrando 100 de ${todos.length}. Escriba para filtrar.`));
   }
   function pintarPersonas2(zona, ps) {
     if (!ps.length) { zona.append(h('p', { class: 'nota' }, 'Ninguna persona coincide.')); return; }
