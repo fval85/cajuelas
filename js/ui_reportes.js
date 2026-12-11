@@ -9,6 +9,7 @@ import { barraCompacta, hojaFiltros, guardadosDe, elegirPeriodo } from './ui_fil
 import { tarjeta, etiqueta, banda, selector, boton, verDocumento, cabSub } from './ui.js';
 import { crearVentasExp } from './ui_export.js';
 import { crearCafeFruta } from './ui_cafe_fruta.js';
+import { crearRepPlanillas } from './ui_rep_planillas.js';
 import { cargarFuentes, paginasReporte, lienzoGrafico } from './draw.js';
 import { desplazar, sumarDias, FILTROS, opcionesFiltro, filtrar, suma, cajF, parseFilas, cosechasDe, ultimaFecha, armarReporte, resumenSocFinca, contexto, filasExcel, celdaTxt, pctSigno, fmtFechaDMA, VISTAS, DIMENSIONES, inicioAnio, MEDIDAS, MEDIDAS_INI, AGRUPACIONES } from './rep_calc.js';
 
@@ -346,13 +347,15 @@ export function crearReportes(nav) {
   exp.cab.hidden = true;
   const cafeF = crearCafeFruta({ abrir: () => ir('cafe'), volver: () => ir('inicio'), alCambiar: () => { if (pantalla === 'inicio') pintarInicio(); } });
   cafeF.cab.hidden = true; cafeF.el.hidden = true;
+  const repPl = crearRepPlanillas({ abrir: () => ir('planillas'), volver: () => ir('inicio') });
+  repPl.cab.hidden = true; repPl.el.hidden = true;
   function ir(p) { pantalla = p; if (p === 'inicio') verGraf = false; mostrar(); window.scrollTo(0, 0); }
   function mostrar() {
     const det = pantalla === 'detalle';
     const ex = pantalla === 'exp';
-    const cf = pantalla === 'cafe';
-    cafeF.cab.hidden = !cf; cafeF.el.hidden = !cf;
-    bandaInicio.hidden = det || ex || cf; inicio.hidden = det || ex || cf; cabDetalle.hidden = !det; detalle.hidden = !det; exp.cab.hidden = !ex; exp.el.hidden = !ex;
+    const cf = pantalla === 'cafe', pl = pantalla === 'planillas';
+    cafeF.cab.hidden = !cf; cafeF.el.hidden = !cf; repPl.cab.hidden = !pl; repPl.el.hidden = !pl;
+    bandaInicio.hidden = det || ex || cf || pl; inicio.hidden = det || ex || cf || pl; cabDetalle.hidden = !det; detalle.hidden = !det; exp.cab.hidden = !ex; exp.el.hidden = !ex;
   }
   const colones = (v) => '₡ ' + Math.round(v).toLocaleString('es-CR').replace(/[  ]/g, ' ');
   function sparkline(valores) {
@@ -407,7 +410,7 @@ export function crearReportes(nav) {
     clear(inicio);
     if (prog.on) inicio.append(barraProg);
     if (!datos || !f.cos) {
-      inicio.append(exp.tarjetaHub(opcHub), ...(puede('todos') ? [cafeF.tarjetaHub(opcHub)] : []), tarjeta(h('p', { class: 'nota' }, cargando ? 'Descargando…' : datos ? 'El archivo Históricos no tiene datos.' : 'Para ver los reportes la app necesita leer el Google Sheet «Históricos». Revise que en la hoja Configuración del libro de Google Sheets esté el enlace en la fila «Históricos» y toque ↻.')), tarjAcciones);
+      inicio.append(exp.tarjetaHub(opcHub), ...(puede('todos') ? [cafeF.tarjetaHub(opcHub), repPl.tarjetaHub()] : []), tarjeta(h('p', { class: 'nota' }, cargando ? 'Descargando…' : datos ? 'El archivo Históricos no tiene datos.' : 'Para ver los reportes la app necesita leer el Google Sheet «Históricos». Revise que en la hoja Configuración del libro de Google Sheets esté el enlace en la fila «Históricos» y toque ↻.')), tarjAcciones);
       return;
     }
     const corte = f.corte || ref();
@@ -430,10 +433,10 @@ export function crearReportes(nav) {
         h('div', null, h('p', { class: 'hub-et' }, 'Cajuelas'), h('p', { class: 'hub-v' }, ocultar ? '*** ***' : cajF(t.caj)), h('p', { class: 'sub' }, `${cajF(t.fan)} fanegas · ${t.n} recibos`)),
         h('div', null, h('p', { class: 'hub-et' }, 'Adelantos'), h('p', { class: 'hub-v' }, ocultar ? '₡ ******' : colones(t.ade)), h('p', { class: 'sub' }, `Intereses ${ocultar ? '₡ ******' : colones(t.int)}`))),
       subeBaja, h('span', { class: 'hub-flecha', 'aria-hidden': 'true' }, '›'));
-    inicio.append(cafe, exp.tarjetaHub(opcHub), ...(puede('todos') ? [cafeF.tarjetaHub(opcHub)] : []), tarjAcciones);
+    inicio.append(cafe, exp.tarjetaHub(opcHub), ...(puede('todos') ? [cafeF.tarjetaHub(opcHub), repPl.tarjetaHub()] : []), tarjAcciones);
   }
 
-  raiz.append(bandaInicio, cabDetalle, exp.cab, cafeF.cab, inicio, detalle, exp.el, cafeF.el);
+  raiz.append(bandaInicio, cabDetalle, exp.cab, cafeF.cab, repPl.cab, inicio, detalle, exp.el, cafeF.el, repPl.el);
   barraFiltros.hidden = true; opPers.hidden = true; btnCompartir.hidden = true;
   pintarChips(); pintarEstado(); pintarInicio(); mostrar();
   return {
@@ -442,7 +445,7 @@ export function crearReportes(nav) {
     // Cada vez que se entra a la pestaña empieza limpia: filtros por defecto y datos al día.
     reiniciar() {
       f = nuevoF(); vista = 'comparativo'; pantalla = 'inicio'; verGraf = false; mostrar(); busqueda = '';
-      exp.reiniciar(); if (puede('todos')) cafeF.reiniciar();
+      exp.reiniciar(); if (puede('todos')) { cafeF.reiniciar(); repPl.reiniciar(); }
       const cache = leerCache();
       if (cache) usar(cache);
       pintarTodo();

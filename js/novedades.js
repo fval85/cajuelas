@@ -1,5 +1,11 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.35.0', t: [
+    'Reportes › nueva tarjeta «Planillas · administración» (solo administradores), con periodo (esta semana, semana anterior, este mes, mes anterior o toda la cosecha), sociedad y finca.',
+    'Costos por tarea: cuánto costó cada tarea (horas × valor hora + extras × valor hora × 1,5), con horas, extras y % del total. PDF y Excel (el Excel trae también el detalle por sociedad y finca).',
+    'Planilla por departamento (PDF): primera hoja con el resumen por departamento (finca) y su encargado; después, una hoja por sociedad con el detalle de cada empleado, subtotal por departamento y total de la sociedad.',
+    'Necesita el SQL 33 en el servidor.'
+  ] },
   { v: '2.34.0', t: [
     'Reportes › Café recibido › Compartir PDF: nueva opción «Resumen por sociedad y finca». Una sola tabla con cada sociedad (la que recibió el café), su total y sus fincas debajo, y el total general al final.',
     'Solo lleva cajuelas y fanegas, sin gráficos, en hoja vertical. Respeta los filtros y el periodo que tenga puestos.'

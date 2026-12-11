@@ -253,6 +253,14 @@ export async function planillaMontos(desde, hasta) {
   const r = await postJson('', { action: 'planillaMontos', desde, hasta }, 60000);
   return r.ok ? { error: null, filas: r.json.filas || [] } : { error: errPl(r) };
 }
+/** 2.35.0 · Costos por tarea (solo administradores; necesita el SQL 33). Filas por sociedad, finca y tarea. */
+export async function planillaCostos(desde, hasta) {
+  const r = await postJson('', { action: 'planillaMontos', modo: 'tareas', desde, hasta }, 60000);
+  if (!r.ok) return { error: errPl(r) };
+  const filas = r.json.filas || [];
+  if (filas.length && filas[0].tarea === undefined) return { error: 'Falta correr en el servidor el SQL 33 (costos por tarea).' };
+  return { error: null, filas };
+}
 /** Mantenimiento de empleados (solo administradores): op = lista | ficha | guardarEmpleado | cambio | traslado | quitarVigencia | nuevaFinca. */
 export async function planillasAdmin(op, datos) { return postJson('', { action: 'planillasAdmin', op, datos }, 45000); }
 /** Arma el envío de un día de planilla para la cola de pendientes. */

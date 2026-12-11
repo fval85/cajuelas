@@ -605,6 +605,7 @@ export function paginasTablas(tablas, pageW, pageH) {
       if (bg) rectLleno(c, MG, y, der - MG, RH, bg);
       linea(c, MG, y + RH, der, y + RH, t.bordes ? 0.9 : 0.6, t.bordes ? '#000' : '#9DB8A6');
       if (t.bordes) xs.forEach((xx) => linea(c, xx, y, xx, y + RH, 0.9));
+      if (f.titulo) { const tt = recortar(f.titulo, bold, der - MG - 6); txt(c, tt, xs[0] + 3, y + RH - 4.5, bold); y += RH; return; } // 2.35.0: fila de título a todo lo ancho
       f.celdas.forEach((v, i) => {
         if (!v) return;
         const p = (f.rojas || []).includes(i) ? conColor(f.negrita ? bold : text, '#C00000', true) : (f.negrita ? bold : text);
