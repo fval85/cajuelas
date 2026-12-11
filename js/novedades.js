@@ -1,5 +1,13 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.32.0', t: [
+    'Planillas: ahora se puede elegir y enviar hoy y los 3 días anteriores, aunque sean de la semana pasada. En la lista de días cada uno dice «Hoy», «Semana anterior» y si ya está «Enviado» o «Sin enviar».',
+    'Cuando se elige un día que no es hoy, arriba sale un recuadro amarillo con el día exacto y cuánto hace que pasó.',
+    'Al abrir Planillas avisa qué días anteriores faltan por enviar (con un botón «Llenar …» para ir directo). También sale en el Inicio, sin esperar a las 3:00 p.m.',
+    'Antes de enviar un día, si falta enviar un día anterior, el mensaje lo avisa y ofrece «Elegir el …» o «Sí, enviar».',
+    'Los domingos solo se avisan si esa finca envió alguno de los 2 domingos anteriores (época de cosecha).',
+    'Un día enviado sigue bloqueado: solo un administrador puede anularlo.'
+  ] },
   { v: '2.31.0', t: [
     'Ajustes › Personas con tarjeta (administradores): al buscar un nombre, cada persona sale en una tarjeta con una fila por usuario y los últimos 4 dígitos de su tarjeta. Dice «Coinciden» o «No coinciden» y resalta la fila distinta, para comparar usuarios sin cambiar de sesión.',
     'Tocar una fila abre a la persona para editarla, como antes.'

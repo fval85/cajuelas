@@ -411,3 +411,9 @@ body > .velo { z-index: 120; }
 .pc-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .pc-cab .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; } .pc-cab small { color: var(--gris); font-size: 12px; }
 .pc-fila { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-top: 1px solid var(--borde); font-size: 15px; cursor: pointer; } .pc-fila small { color: var(--gris); font-size: 12px; }
 .pc-fila.pc-raro { background: #fef3c7; border-radius: 8px; color: #92400e; }
+
+/* 2.32.0 · Planillas: días atrasados */
+.pl-atraso { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 10px; padding: 9px 11px; margin: 0 0 10px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.pl-atraso-f { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .pl-atraso-f > span { font-weight: 600; font-size: 13px; flex-basis: 100%; }
+.pl-atraso-b { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid #b45309; background: #fff; color: #92400e; font-weight: 600; }
+.pl-diaelegido { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 10px; padding: 9px 11px; margin: 0 0 10px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; } .pl-diaelegido b { font-size: 14px; }

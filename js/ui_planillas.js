@@ -22,7 +22,7 @@ export function crearPlanillas(nav) {
     if (!forzar && Date.now() - ultimaCarga < 60000) return;
     cargando = true; ultimaCarga = Date.now();
     const hoy = diaHoy();
-    const desde = D.sumarDias(D.viernesDe(hoy), -7);
+    const desde = D.sumarDias(hoy, -21); // 3 semanas: cubre la semana anterior y los domingos que se revisan
     const r = await planillaDatos(desde, hoy);
     cargando = false;
     if (r.error) { errorCarga = r.error; if (!raiz.hidden) pintar(); return; }
@@ -113,7 +113,12 @@ export function crearPlanillas(nav) {
     const fincas = soc ? D.fincasDe(emps, soc, dia) : [];
     if (!fincas.some((f) => norm(f) === norm(fin))) { const g = db.get(uk('finca'), ''); fin = fincas.find((f) => norm(f) === norm(g)) || (fincas.length === 1 ? fincas[0] : ''); }
   }
-  const diasElegibles = () => { const s = D.semanaDe(diaHoy()); return s.dias.filter((d) => d <= diaHoy()); };
+  const diasElegibles = () => D.diasElegibles(diaHoy());
+  const enviadoLocalFn = (d, s, f) => { const k = D.claveDia(d, s, f); return !!enviadosLocal()[k] || colaTiene(k); };
+  const ctxAtraso = () => ({ empleados: datos.empleados, registros: datos.registros, enviadoLocal: enviadoLocalFn });
+  /** Fincas del encargado con días anteriores (hasta 3 atrás) sin enviar. Los administradores no reciben este aviso. */
+  const atrasados = () => (!datos || datos.admin || puede('config') ? [] : D.atrasadasDe(datos, enviadoLocalFn, diaHoy()));
+  const ya = (d, s, f) => D.enviadoEn(datos ? datos.registros : [], d, s, f) || enviadoLocalFn(d, s, f);
 
   const pickSoc = selector('Seleccione la sociedad', async () => {
     const socs = D.sociedadesDe(datos ? datos.empleados : [], dia);
@@ -126,7 +131,10 @@ export function crearPlanillas(nav) {
     if (v === undefined) return; fin = v; db.set(uk('finca'), fin); pintar();
   });
   const pickDia = selector('Fecha', async () => {
-    const v = await elegir('Día de la planilla', diasElegibles().slice().reverse().map((d) => ({ etiqueta: D.etiquetaDia(d), valor: d })), { buscar: false });
+    const hoy = diaHoy(), semHoy = D.semanaDe(hoy).desde;
+    const opciones = diasElegibles().slice().reverse().map((d) => ({ etiqueta: D.etiquetaDia(d), valor: d,
+      detalle: [d === hoy ? 'Hoy' : (D.semanaDe(d).desde !== semHoy ? 'Semana anterior' : ''), soc && fin ? (ya(d, soc, fin) ? '✓ Enviado' : 'Sin enviar') : ''].filter(Boolean).join(' · ') }));
+    const v = await elegir('Día de la planilla', opciones, { buscar: false });
     if (v === undefined) return; dia = v; pintar();
   });
 
@@ -145,7 +153,17 @@ export function crearPlanillas(nav) {
     ajustarSeleccion();
     if (!diasElegibles().includes(dia)) dia = diaHoy();
     pickSoc.poner(soc); pickFin.poner(fin); pickDia.poner(D.etiquetaDia(dia));
+    const atr = atrasados();
+    if (atr.length) {
+      raiz.append(h('div', { class: 'pl-atraso' }, h('b', null, '⚠ Falta enviar días anteriores'),
+        ...atr.map((a) => h('div', { class: 'pl-atraso-f' }, h('span', null, a.finca),
+          ...a.dias.slice().reverse().map((d) => h('button', { type: 'button', class: 'pl-atraso-b', onclick: () => { soc = a.sociedad; fin = a.finca; dia = d; db.set(uk('soc'), soc); db.set(uk('finca'), fin); pintar(); } }, 'Llenar ' + D.etiquetaDM(d)))))));
+    }
     raiz.append(tarjeta(etiqueta('Sociedad'), pickSoc, etiqueta('Finca'), pickFin, etiqueta('Fecha'), pickDia));
+    if (dia !== diaHoy()) {
+      const n = D.diasEntre(dia, diaHoy()), antes = D.semanaDe(dia).desde !== D.semanaDe(diaHoy()).desde;
+      raiz.append(h('div', { class: 'pl-diaelegido' }, h('b', null, `📅 Está llenando el ${D.etiquetaDia(dia)}`), h('span', null, `Fue hace ${n === 1 ? '1 día' : n + ' días'}${antes ? ' y es de la semana anterior' : ''}. Hoy es ${D.etiquetaDia(diaHoy())}.`)));
+    }
     const sem = D.semanaDe(dia);
     if (errorCarga) raiz.append(h('p', { class: 'estado aviso' }, '⚠ No se pudo actualizar: ' + errorCarga + ' (se usan los datos guardados).'));
     if (!soc || !fin) { raiz.append(h('div', { class: 'resumen' }, D.semanaTexto(sem) + '\nElija la sociedad y la finca.')); pieSemanal(false); return; }
@@ -324,11 +342,14 @@ export function crearPlanillas(nav) {
     }
     const tn = emps.reduce((t, e) => t + D.totalNormales(dr[e.num]), 0), te = emps.reduce((t, e) => t + (D.conHoras(dr[e.num].estadoDia) ? Number(dr[e.num].extras) || 0 : 0), 0);
     const inc = emps.filter((e) => D.estadoDeEntrada(dr[e.num]) !== 'TRABAJO' && D.estadoDeEntrada(dr[e.num]) !== 'VACACIONES').length;
+    const falt = datos.admin || puede('config') ? [] : D.diasFaltantes(ctxAtraso(), soc, fin, diaHoy(), dia);
+    const unir = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]);
     dialogo({ titulo: '¿Enviar el día?', cuerpo: [
+      falt.length ? h('div', { class: 'pl-atraso' }, h('b', null, `⚠ Falta enviar: ${unir(falt.slice().reverse().map(D.etiquetaDM))}.`), h('span', null, 'Si no la envía, esas horas quedarán sin registrar.')) : null,
       h('p', null, `${D.etiquetaDia(dia)} · ${emps.length} empleados · ${fmtCant(tn)} h normales · ${fmtCant(te)} h extra${inc ? ` · ${inc} sin horas (incapacidad, permiso o ausencia)` : ''}.`),
       h('p', { class: 'pl-rojo' }, 'Después de enviar, el día queda bloqueado y solo un administrador podrá corregirlo.'),
       h('p', null, '¿Está seguro de que todo está correcto?')],
-    botones: [{ texto: 'No, revisar' }, { texto: 'Sí, enviar', clase: 'primario', onclick: () => {
+    botones: [{ texto: 'No, revisar' }, ...(falt.length ? [{ texto: 'Elegir el ' + D.etiquetaDM(falt[falt.length - 1]), onclick: () => { dia = falt[falt.length - 1]; pintar(); } }] : []), { texto: 'Sí, enviar', clase: 'primario', onclick: () => {
       const empleados = emps.map((e) => D.empleadoParaEnvio(e.num, dr[e.num], dia));
       const k = key();
       encolar(payloadPlanilla({ reportId: `PLA|${k}|${Date.now()}`, dia, sociedad: soc, finca: fin, empleados }));

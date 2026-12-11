@@ -107,3 +107,40 @@ export function resumenEntrada(e) {
   const base = tareas.length ? `${tareas.length > 1 ? tareas.length + ' tareas' : tareas[0]} · ${n} h` : '';
   return pre + base + (e.extras > 0 ? `${base ? ' · ' : ''}extras ${e.extras}` : '') + nt;
 }
+
+// ---------- 2.32.0 · días atrasados ----------
+export const VENTANA_ATRAS = 3;
+export const esDomingo = (iso) => fechaDe(iso).getDay() === 0;
+export const etiquetaDM = (iso) => `${nombreDia(iso)} ${fmtDM(iso)}`;
+export const diasEntre = (a, b) => Math.round((fechaDe(b) - fechaDe(a)) / 86400000);
+/** Días que se pueden elegir: los de la semana en curso hasta hoy y, además, los 3 anteriores a hoy (aunque sean de la semana pasada). */
+export function diasElegibles(hoy) {
+  const out = semanaDe(hoy).dias.filter((d) => d <= hoy);
+  for (let i = 1; i <= VENTANA_ATRAS; i++) { const d = sumarDias(hoy, -i); if (!out.includes(d)) out.push(d); }
+  return out.sort();
+}
+/** Los 3 días anteriores a hoy (del más viejo al más reciente): los que se revisan para avisar. */
+export const diasDeAviso = (hoy) => Array.from({ length: VENTANA_ATRAS }, (_, i) => sumarDias(hoy, -(VENTANA_ATRAS - i)));
+export const enviadoEn = (registros, dia, soc, fin) => (registros || []).some((r) => r.dia === dia && normalizar(r.sociedad) === normalizar(soc) && normalizar(r.finca) === normalizar(fin) && r.estado !== 'ANULADO');
+/** Un domingo solo se avisa si la finca envió alguno de los 2 domingos anteriores (época de cosecha). */
+export function trabajoDomingos(ctx, soc, fin, dia) {
+  return [7, 14].some((n) => { const s = sumarDias(dia, -n); return enviadoEn(ctx.registros, s, soc, fin) || !!(ctx.enviadoLocal && ctx.enviadoLocal(s, soc, fin)); });
+}
+/** Días (de los 3 anteriores a hoy y anteriores a «antesDe») que esa finca tenía gente y todavía no se enviaron. */
+export function diasFaltantes(ctx, soc, fin, hoy, antesDe) {
+  const lim = antesDe || hoy;
+  return diasDeAviso(hoy).filter((d) => d < lim && empleadosDeFinca(ctx.empleados, soc, fin, d).length > 0
+    && !enviadoEn(ctx.registros, d, soc, fin) && !(ctx.enviadoLocal && ctx.enviadoLocal(d, soc, fin))
+    && (!esDomingo(d) || trabajoDomingos(ctx, soc, fin, d)));
+}
+/** [{sociedad, finca, dias}] de todas las fincas del encargado con días anteriores sin enviar. */
+export function atrasadasDe(datos, enviadoLocal, hoy) {
+  const vistos = new Set(), out = [];
+  const ctx = { empleados: datos.empleados || [], registros: datos.registros || [], enviadoLocal };
+  ctx.empleados.forEach((e) => {
+    const k = normalizar(e.sociedad) + '|' + normalizar(e.finca); if (vistos.has(k)) return; vistos.add(k);
+    const dias = diasFaltantes(ctx, e.sociedad, e.finca, hoy);
+    if (dias.length) out.push({ sociedad: e.sociedad, finca: e.finca, dias });
+  });
+  return out;
+}

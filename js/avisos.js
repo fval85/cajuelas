@@ -39,6 +39,16 @@ export function planillasPendientesHoy() {
   return out;
 }
 
+/** Fincas del encargado con días anteriores (hasta 3 atrás) sin enviar; se avisa apenas abre la app, sin esperar a las 3:00 pm. */
+export function planillasAtrasadas() {
+  if (!puede('planillas') || puede('config')) return [];
+  const u = normalizar(nombreUsuario() || '_');
+  const datos = db.get('pl_datos_' + u, null);
+  if (!datos || !Array.isArray(datos.empleados) || !datos.empleados.length) return [];
+  const env = db.get('pl_enviados_' + u, {}) || {}, cola = pendientes();
+  return D.atrasadasDe(datos, (d, s, f) => { const k = D.claveDia(d, s, f); return !!env[k] || cola.some((p) => p.formato === 'planilla' && D.claveDia(p.dia, p.sociedad, p.finca) === k); }, diaHoy());
+}
+
 /** Para administradores: dispositivos con movimientos recientes que no han registrado el saldo de hoy (según lo último que se descargó en Boletos). */
 export function saldosFaltantes() {
   if (!pasoLaHora()) return [];
