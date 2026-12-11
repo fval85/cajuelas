@@ -1,5 +1,10 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.33.0', t: [
+    'La aplicación se actualiza sola: cuando hay versión nueva se activa por sí misma al abrir la app o al estar en el Inicio, y sale el aviso «Se actualizó a la versión …».',
+    'Si la persona está llenando algo (planilla, recibo, boleto), no se interrumpe: se actualiza cuando vuelve al Inicio. Lo que está guardado o pendiente de enviar se conserva.',
+    'Ajustes › Usuarios (administrador): arriba sale cuántos teléfonos están en la versión vigente y cuáles están atrasados.'
+  ] },
   { v: '2.32.0', t: [
     'Planillas: ahora se puede elegir y enviar hoy y los 3 días anteriores, aunque sean de la semana pasada. En la lista de días cada uno dice «Hoy», «Semana anterior» y si ya está «Enviado» o «Sin enviar».',
     'Cuando se elige un día que no es hoy, arriba sale un recuadro amarillo con el día exacto y cuánto hace que pasó.',

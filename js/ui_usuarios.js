@@ -76,6 +76,13 @@ export function pintarUsuarios({ raiz, irInicio }) {
     if (error) raiz.append(h('p', { class: 'estado aviso' }, '⚠ ' + error), h('button', { type: 'button', class: 'btn-texto', onclick: cargar }, 'Reintentar'));
     const info = (u) => (conex && u.activo ? resumenConex(conex, u.nombre, vigente) : null);
     const nProb = (lista || []).filter((u) => { const i = info(u); return i && i.problemas; }).length;
+    if (conex) {
+      const disp = conex.filter((f) => f.version && diasSin(f.ultima) < 15);
+      const atras = disp.filter((f) => verMenor(f.version, vigente));
+      raiz.append(h('p', { class: 'estado ' + (atras.length ? 'aviso' : 'bien') }, atras.length
+        ? `📱 Versión vigente ${vigente}: ${disp.length - atras.length} de ${disp.length} teléfonos al día. Atrasados: ${atras.map((f) => `${f.usuario || '?'} (${f.dispositivo || 'sin nombre'}, v${f.version})`).join(' · ')}`
+        : `📱 Versión vigente ${vigente}: los ${disp.length} teléfonos conectados en los últimos 15 días están al día.`));
+    }
     if (conex) raiz.append(h('div', { class: 'fila-opc' },
       h('button', { type: 'button', class: 'opcion-sel' + (!soloProblemas ? ' on' : ''), onclick: () => { soloProblemas = false; pintarLista(); } }, h('b', null, 'Todos')),
       h('button', { type: 'button', class: 'opcion-sel' + (soloProblemas ? ' on' : ''), onclick: () => { soloProblemas = true; pintarLista(); } }, h('b', null, `Solo con problemas (${nProb})`))));

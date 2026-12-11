@@ -62,6 +62,7 @@ function ir(k) {
   const actualAntes = actual;
   if (!moduloPermitido(k)) k = primeraPermitida();
   actual = k;
+  if (k === 'inicio') setTimeout(intentarAutoActualizar, 400);
   Object.entries(paginas).forEach(([kk, p]) => { p.el.hidden = kk !== k; });
   const pg = paginas[k];
   if (pg.reiniciar && k !== actualAntes) pg.reiniciar(); else if (pg.refrescar) pg.refrescar();
@@ -151,13 +152,32 @@ if (esIOS && !instalada && !visto) {
 }
 
 // ----- Service worker y actualizaciones -----
+// 2.33.0: la versión nueva se activa sola (recarga) cuando es seguro: en el Inicio, en la pantalla de entrada
+// o recién abierta la app sin que la persona haya tocado nada. Si está llenando algo, espera a que vuelva al Inicio.
+let hayNueva = false, tocado = false;
+const t0 = Date.now();
+['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { tocado = true; }, { capture: true, passive: true }));
+function seguroRecargar() {
+  if (document.querySelector('.velo, .dialogo')) return false;            // hay una ventana abierta
+  if (necesitaLogin()) return true;                                        // pantalla de entrada
+  if (actual === 'inicio') return true;
+  return !tocado && Date.now() - t0 < 20000;                               // recién abierta, sin tocar nada
+}
+function intentarAutoActualizar() {
+  if (!hayNueva || !seguroRecargar() || document.visibilityState === 'hidden') return;
+  try { sessionStorage.setItem('cajuelas.conservar', '1'); sessionStorage.setItem('cajuelas.recien_act', '1'); } catch { /* nada */ }
+  location.reload();
+}
+try { if (sessionStorage.getItem('cajuelas.recien_act') === '1') { sessionStorage.removeItem('cajuelas.recien_act'); setTimeout(() => toast(`✓ Se actualizó a la versión ${VERSION}`, 3500), 800); } } catch { /* nada */ }
 function avisoActualizacion() {
   if (document.getElementById('aviso-act')) return;
   app.prepend(h('div', { id: 'aviso-act', class: 'tip' }, h('p', null, 'Hay una versión nueva de la aplicación.'),
     h('button', { type: 'button', class: 'btn-texto primario', onclick: () => { try { sessionStorage.setItem('cajuelas.conservar', '1'); } catch { /* nada */ } location.reload(); } }, 'Actualizar ahora')));
 }
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'actualizada') avisoActualizacion(); });
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'actualizada') { hayNueva = true; avisoActualizacion(); intentarAutoActualizar(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(intentarAutoActualizar, 600); });
+  setInterval(intentarAutoActualizar, 30000);
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     window.__buscarActualizacion = async () => {
       toast('Buscando actualización…', 2000);
