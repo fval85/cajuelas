@@ -1,5 +1,9 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.34.0', t: [
+    'Reportes › Café recibido › Compartir PDF: nueva opción «Resumen por sociedad y finca». Una sola tabla con cada sociedad (la que recibió el café), su total y sus fincas debajo, y el total general al final.',
+    'Solo lleva cajuelas y fanegas, sin gráficos, en hoja vertical. Respeta los filtros y el periodo que tenga puestos.'
+  ] },
   { v: '2.33.0', t: [
     'La aplicación se actualiza sola: cuando hay versión nueva se activa por sí misma al abrir la app o al estar en el Inicio, y sale el aviso «Se actualizó a la versión …».',
     'Si la persona está llenando algo (planilla, recibo, boleto), no se interrumpe: se actualiza cuando vuelve al Inicio. Lo que está guardado o pendiente de enviar se conserva.',

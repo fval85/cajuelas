@@ -239,6 +239,25 @@ function sociedades(ctx, f) {
   return rep;
 }
 
+/** 2.34.0 · PDF «Resumen por sociedad y finca»: cada sociedad (la que recibió el café) con su total y sus fincas debajo. Solo cajuelas y fanegas. */
+export function resumenSocFinca(ctx, f) {
+  const b = ctx.base;
+  const rep = { titulo: 'Café recibido por sociedad y finca', vista: 'socfinca', vertical: true, unaHoja: true,
+    subtitulos: [`Cosecha ${f.cos} · ${f.desde ? 'del ' + fmtFechaDMA(b.desde) + ' al ' : 'acumulado al '}${fmtFechaDMA(b.corte)}`, textoFiltros(f)] };
+  rep.cols = [{ t: 'Sociedad / finca', peso: 3, tipo: 'txt', izq: true }, { t: 'Cajuelas', peso: 1.1, tipo: 'caj' }, { t: 'Fanegas', peso: 1, tipo: 'dec' }];
+  const socs = [...agrupar(b.rows, (r) => r.ns || '-', (r) => r.soc || '(sin sociedad)').values()].map((g) => ({ nombre: g.nombre, s: suma(g.rows),
+    fincas: [...agrupar(g.rows, (r) => r.nf || '-', (r) => r.fin || '(sin finca)').values()].map((x) => ({ nombre: x.nombre, s: suma(x.rows) })).sort((x, y) => y.s.caj - x.s.caj || x.nombre.localeCompare(y.nombre, 'es')) }))
+    .sort((x, y) => y.s.caj - x.s.caj || x.nombre.localeCompare(y.nombre, 'es'));
+  rep.filas = [];
+  socs.forEach((sc) => {
+    rep.filas.push({ v: [sc.nombre, sc.s.caj, sc.s.fan], negrita: true, fondo: '#E8F1EB' });
+    sc.fincas.forEach((fi) => rep.filas.push({ v: ['      ' + fi.nombre, fi.s.caj, fi.s.fan], fondo: '#FFFFFF' }));
+  });
+  rep.filas.push({ v: ['TOTAL GENERAL', b.s.caj, b.s.fan], negrita: true, fondo: '#C9E2D1' });
+  rep.graficos = [];
+  return rep;
+}
+
 export const DIMENSIONES = ['Mes', 'Tipo', 'Cliente', 'APC'];
 const ORDEN_MES = [10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 function desglose(ctx, f) {

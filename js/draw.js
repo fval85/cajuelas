@@ -830,7 +830,7 @@ export function paginasReporte(rep, pie = '', opc = {}) {
         const rojo = (k.tipo === 'pct' || k.neg) && typeof f.v[i] === 'number' && f.v[i] < -0.0005;
         const p = rojo ? conColor(f.negrita ? bold : text, '#C00000', true) : (f.negrita ? bold : text);
         const tx = recortar(v, p, anchos[i] - 6);
-        txt(c, tx, xs[i] + (anchos[i] - medir(p, tx)) / 2, y + RH - 4.5, p);
+        txt(c, tx, k.izq ? xs[i] + 6 : xs[i] + (anchos[i] - medir(p, tx)) / 2, y + RH - 4.5, p);
       });
       y += RH;
     });

@@ -10,7 +10,7 @@ import { tarjeta, etiqueta, banda, selector, boton, verDocumento, cabSub } from 
 import { crearVentasExp } from './ui_export.js';
 import { crearCafeFruta } from './ui_cafe_fruta.js';
 import { cargarFuentes, paginasReporte, lienzoGrafico } from './draw.js';
-import { desplazar, sumarDias, FILTROS, opcionesFiltro, filtrar, suma, cajF, parseFilas, cosechasDe, ultimaFecha, armarReporte, filasExcel, celdaTxt, pctSigno, fmtFechaDMA, VISTAS, DIMENSIONES, inicioAnio, MEDIDAS, MEDIDAS_INI, AGRUPACIONES } from './rep_calc.js';
+import { desplazar, sumarDias, FILTROS, opcionesFiltro, filtrar, suma, cajF, parseFilas, cosechasDe, ultimaFecha, armarReporte, resumenSocFinca, contexto, filasExcel, celdaTxt, pctSigno, fmtFechaDMA, VISTAS, DIMENSIONES, inicioAnio, MEDIDAS, MEDIDAS_INI, AGRUPACIONES } from './rep_calc.js';
 
 const LLAVE_CACHE = 'cajuelas_hist' + (modoPruebas ? '_t' : '');
 const MIN_REFRESCO = 30; // minutos antes de volver a pedir los datos al abrir la pestaña
@@ -285,10 +285,20 @@ export function crearReportes(nav) {
     const gn = guard.lista().find((g) => JSON.stringify(g.est.fl || {}) === JSON.stringify(f.fl) && (g.est.per || 'cosecha') === f.per && !!g.est.solo === !!f.solo);
     if (gn) extra.push('Filtro guardado: ' + gn.n);
     let conGraficos = true;
-    if (ultimo.graficos && ultimo.graficos.length) {
-      const op = await elegir('Reporte en PDF', [{ etiqueta: '📊 Con gráficos', valor: 'con' }, { etiqueta: '📄 Solo el resumen y la tabla (sin gráficos)', valor: 'sin' }], { buscar: false });
-      if (!op) return;
-      conGraficos = op === 'con';
+    const hayGraf = !!(ultimo.graficos && ultimo.graficos.length);
+    const op = await elegir('Reporte en PDF', [
+      ...(hayGraf ? [{ etiqueta: '📊 Con gráficos', valor: 'con' }] : []),
+      { etiqueta: hayGraf ? '📄 Solo el resumen y la tabla (sin gráficos)' : '📄 Este reporte', valor: 'sin' },
+      { etiqueta: '🏢 Resumen por sociedad y finca', detalle: 'Una tabla: cada sociedad con sus fincas. Solo cajuelas y fanegas.', valor: 'socfinca' }], { buscar: false });
+    if (!op) return;
+    conGraficos = op === 'con';
+    if (op === 'socfinca') {
+      const fs = { ...f, solo: true };
+      const rs = resumenSocFinca(contexto(datos.filas, fs), fs);
+      const sello2 = `${f.cos}_${f.desde ? f.desde.replace(/-/g, '') + '_' : ''}${(f.corte || diaHoy()).replace(/-/g, '')}`;
+      verDocumento({ titulo: rs.titulo, paginas: paginasReporte({ ...rs, subtitulos: [...rs.subtitulos, `Periodo: ${textoPeriodo()}`] }, pie, { graficos: false }),
+        nombrePdf: `Sociedades_y_fincas_${sello2}.pdf`, ancho: true, maxPaginas: 6, textoBoton: 'Compartir PDF', intro: rs.subtitulos[0] });
+      return;
     }
     const paginas = paginasReporte({ ...ultimo, subtitulos: [...ultimo.subtitulos, extra.join(' · ')] }, pie, { graficos: conGraficos });
     const sello = `${ultimo.vista}_${f.cos}_${f.desde ? f.desde.replace(/-/g, '') + '_' : ''}${(f.corte || diaHoy()).replace(/-/g, '')}`;
