@@ -442,3 +442,34 @@ body > .velo { z-index: 120; }
 .pl-tbot { position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end; background: #fff; padding: 10px 0; border-top: 1px solid #e5e5e5; margin-top: 8px; z-index: 2; }
 .pl-tbot .primario { flex: 1; }
 .pl-modo { font: inherit; font-size: 13px; background: none; border: 0; color: #14532d; text-decoration: underline; padding: 8px 0; display: block; }
+
+/* 2.36.1 · Planillas por tarea: tarjetas legibles en claro y oscuro; normales en verde, extras en celeste */
+.pl-misf { background: var(--tarjeta); border-color: var(--borde); color: var(--texto); }
+.pl-misf-f { background: var(--tarjeta); color: var(--texto); border-color: var(--borde); }
+.pl-misf-t small, .pl-misf-pie, .pl-sub, .pl-tcab, .pl-mn small { color: var(--gris); }
+.pl-hecha { background: var(--tarjeta); }
+.pl-mfila { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); border-left: 5px solid #f59e0b; border-radius: 10px; margin-bottom: 6px; padding: 9px 8px; }
+.pl-mfila.on { background: #f0fdf4; border-color: #bbf7d0; border-left-color: var(--verde); }
+.pl-mfila.otro { border-left-color: #9ca3af; }
+.pl-chk { background: transparent; } .pl-chk.on { background: var(--verde); }
+.pl-mctl { gap: 12px; margin-left: 36px; margin-top: 4px; }
+.pl-mc { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pl-mc > small { font-size: 12px; font-weight: 700; text-align: center; width: 100%; }
+.pl-mc.nor > small { color: #15803d; } .pl-mc.nor .pl-st { border-color: #16a34a; }
+.pl-mc.ext > small { color: #0369a1; } .pl-mc.ext .pl-st { border-color: #0ea5e9; background: #ecfeff; }
+.pl-tbot { background: var(--fondo); border-top-color: var(--borde); }
+@media (prefers-color-scheme: dark) {
+  .pl-mfila { background-color: var(--tarjeta); border-color: #374151; border-left-color: #f59e0b; }
+  .pl-mfila.on { background-color: rgba(34, 197, 94, .14); border-color: #166534; border-left-color: #22c55e; }
+  .pl-mfila.otro { border-left-color: #6b7280; }
+  .pl-mn small, .pl-misf-t small, .pl-misf-pie, .pl-sub, .pl-tcab { color: #9ca3af; }
+  .pl-mfila.otro .pl-mn small { color: #fbbf24; }
+  .pl-chk { border-color: #22c55e; } .pl-chk.on { background: #16a34a; }
+  .pl-link, .pl-modo { color: #86efac; }
+  .pl-tsel { background: #12301f; color: #bbf7d0; border-color: #22c55e; }
+  .pl-hecha { background: transparent; color: #bbf7d0; border-color: #166534; } .pl-hecha.act { background: #16a34a; color: #fff; }
+  .pl-misf-f { border-color: #374151; } .pl-misf-f.act { border-color: #22c55e; }
+  .pl-mc.nor > small { color: #86efac; } .pl-mc.nor .pl-st { border-color: #22c55e; background: transparent; }
+  .pl-mc.ext > small { color: #7dd3fc; } .pl-mc.ext .pl-st { border-color: #38bdf8; background: transparent; }
+  .pl-faltan-t { color: #fbbf24; } .pl-faltan-t.ok { color: #86efac; }
+}

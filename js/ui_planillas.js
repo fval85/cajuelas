@@ -313,7 +313,7 @@ export function crearPlanillas(nav) {
     const otros = emps.filter((e) => dr[e.num] && !conEstado(dr[e.num]) && !marcas[e.num]);
     const n = Object.values(marcas).filter((m) => m.chk).length;
     const todos = libres.length && libres.every((e) => marcas[e.num].chk);
-    raiz.append(h('div', { class: 'pl-tcab' }, h('button', { type: 'button', class: 'pl-link', onclick: () => { libres.forEach((e) => { marcas[e.num].chk = !todos; }); pintar(); } }, todos ? 'Desmarcar todos' : 'Marcar todos'), h('span', null, 'Horas · Extras')));
+    raiz.append(h('div', { class: 'pl-tcab' }, h('button', { type: 'button', class: 'pl-link', onclick: () => { libres.forEach((e) => { marcas[e.num].chk = !todos; }); pintar(); } }, todos ? 'Desmarcar todos' : 'Marcar todos')));
     if (ya1.length) { raiz.append(h('p', { class: 'pl-sub' }, `Ya en ${tareaSel}`)); ya1.forEach((e) => raiz.append(filaMarca(e))); }
     if (libres.length) { raiz.append(h('p', { class: 'pl-sub' }, 'Sin tarea')); libres.forEach((e) => raiz.append(filaMarca(e))); }
     if (!ya1.length && !libres.length) raiz.append(h('p', { class: 'pl-faltan-t ok' }, 'No quedan empleados sin tarea.'));
@@ -334,7 +334,9 @@ export function crearPlanillas(nav) {
     const chk = h('button', { type: 'button', class: 'pl-chk' + (m.chk ? ' on' : ''), role: 'checkbox', 'aria-checked': String(m.chk), 'aria-label': 'Marcar ' + e.nombre, onclick: () => { m.chk = !m.chk; pintar(); } }, m.chk ? '✓' : '');
     const fila = h('div', { class: 'pl-mfila' + (m.chk ? ' on' : '') }, chk,
       h('button', { type: 'button', class: 'pl-mn', onclick: () => { m.chk = !m.chk; pintar(); } }, `${e.num} · ${e.nombre}`, m.resto ? h('small', null, `Le faltan ${fmtCant(m.horas)} h para la jornada`) : null));
-    if (m.chk) fila.append(h('div', { class: 'pl-mctl' }, stepper(m.horas, 1, 'horas', (v) => { m.horas = v; pintar(); }), stepper(m.extras, 0.5, 'horas extra', (v) => { m.extras = v; pintar(); })));
+    if (m.chk) fila.append(h('div', { class: 'pl-mctl' },
+      h('div', { class: 'pl-mc nor' }, h('small', null, 'Normales'), stepper(m.horas, 1, 'horas', (v) => { m.horas = v; pintar(); })),
+      h('div', { class: 'pl-mc ext' }, h('small', null, 'Extras'), stepper(m.extras, 0.5, 'horas extra', (v) => { m.extras = v; pintar(); }))));
     else fila.append(h('button', { type: 'button', class: 'pl-link', onclick: () => editar(e) }, 'Estado ›'));
     return fila;
   }

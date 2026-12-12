@@ -1,5 +1,9 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.36.1', t: [
+    'Planillas por tarea: los nombres ya se leen en modo oscuro; cada persona en su tarjeta (ámbar sin marcar, verde marcada).',
+    'Al marcar a alguien: «Normales» en verde (ya precargadas con su jornada) y «Extras» en celeste, con el título centrado arriba de cada número.'
+  ] },
   { v: '2.36.0', t: [
     'Planillas por tarea: elija la tarea (por ejemplo HERBICIDAS), marque con ✓ a quiénes la hicieron, ajuste horas y extras y toque OK: quedan listos. Luego elija otra tarea y solo salen los que faltan.',
     'Se marcan solos los que hicieron esa misma tarea la última vez. Si a alguien le pone menos horas que su jornada, sigue apareciendo con las horas que le faltan.',
