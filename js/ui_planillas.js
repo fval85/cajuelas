@@ -11,6 +11,7 @@ export function crearPlanillas(nav) {
   const raiz = h('div', { class: 'pagina' });
   let datos = null, cargando = false, ultimaCarga = 0, errorCarga = '';
   let soc = '', fin = '', dia = diaHoy();
+  let modo = null, tareaSel = '', marcas = null; // 2.36.0: «por tarea» (normal) o «por persona»
   const uk = (k) => 'pl_' + k + '_' + normalizar(nombreUsuario() || '_');
   const norm = normalizar;
   const key = () => D.claveDia(dia, soc, fin);
@@ -123,19 +124,19 @@ export function crearPlanillas(nav) {
   const pickSoc = selector('Seleccione la sociedad', async () => {
     const socs = D.sociedadesDe(datos ? datos.empleados : [], dia);
     const v = await elegir('Sociedad', socs.map((s) => ({ etiqueta: s, valor: s })), { buscar: false });
-    if (v === undefined) return; soc = v; fin = ''; db.set(uk('soc'), soc); db.set(uk('finca'), ''); ajustarSeleccion(); pintar();
+    if (v === undefined) return; soc = v; fin = ''; tareaSel = ''; marcas = null; db.set(uk('soc'), soc); db.set(uk('finca'), ''); ajustarSeleccion(); pintar();
   });
   const pickFin = selector('Seleccione la finca', async () => {
     if (!soc) return toast('Primero elija la sociedad.');
     const v = await elegir('Finca', D.fincasDe(datos ? datos.empleados : [], soc, dia).map((f) => ({ etiqueta: f, valor: f })), { buscar: false });
-    if (v === undefined) return; fin = v; db.set(uk('finca'), fin); pintar();
+    if (v === undefined) return; fin = v; db.set(uk('finca'), fin); tareaSel = ''; marcas = null; pintar();
   });
   const pickDia = selector('Fecha', async () => {
     const hoy = diaHoy(), semHoy = D.semanaDe(hoy).desde;
     const opciones = diasElegibles().slice().reverse().map((d) => ({ etiqueta: D.etiquetaDia(d), valor: d,
       detalle: [d === hoy ? 'Hoy' : (D.semanaDe(d).desde !== semHoy ? 'Semana anterior' : ''), soc && fin ? (ya(d, soc, fin) ? '✓ Enviado' : 'Sin enviar') : ''].filter(Boolean).join(' · ') }));
     const v = await elegir('Día de la planilla', opciones, { buscar: false });
-    if (v === undefined) return; dia = v; pintar();
+    if (v === undefined) return; dia = v; tareaSel = ''; marcas = null; pintar();
   });
 
   // ---------- Pantalla ----------
@@ -159,6 +160,7 @@ export function crearPlanillas(nav) {
         ...atr.map((a) => h('div', { class: 'pl-atraso-f' }, h('span', null, a.finca),
           ...a.dias.slice().reverse().map((d) => h('button', { type: 'button', class: 'pl-atraso-b', onclick: () => { soc = a.sociedad; fin = a.finca; dia = d; db.set(uk('soc'), soc); db.set(uk('finca'), fin); pintar(); } }, 'Llenar ' + D.etiquetaDM(d)))))));
     }
+    misFincas();
     raiz.append(tarjeta(etiqueta('Sociedad'), pickSoc, etiqueta('Finca'), pickFin, etiqueta('Fecha'), pickDia));
     if (dia !== diaHoy()) {
       const n = D.diasEntre(dia, diaHoy()), antes = D.semanaDe(dia).desde !== D.semanaDe(diaHoy()).desde;
@@ -174,7 +176,13 @@ export function crearPlanillas(nav) {
     const listos = emps.filter((e) => dr[e.num]).length;
     raiz.append(h('div', { class: 'resumen' }, `${D.semanaTexto(sem)}\n${listos} de ${emps.length} empleados listos`));
     if (!D.tareasDeFinca(datos.tareasFinca, soc, fin).length) raiz.append(h('p', { class: 'estado aviso' }, 'Esta finca no tiene tareas en la hoja «Tareas por finca». Avise al administrador.'));
-    emps.forEach((e) => raiz.append(filaRapida(e, dr)));
+    if (modo === null) modo = db.get(uk('modo'), 'tarea');
+    if (modo === 'tarea') pintarPorTarea(emps, dr);
+    else {
+      raiz.append(h('button', { type: 'button', class: 'pl-modo', onclick: () => { modo = 'tarea'; db.set(uk('modo'), modo); pintar(); } }, '☑ Llenar por tarea (elegir tarea y marcar a varios) ›'));
+      emps.forEach((e) => raiz.append(filaRapida(e, dr)));
+    }
+    if (modo === 'tarea' && tareaSel) return; // mientras marca una tarea, sin «Enviar el día»
     raiz.append(h('div', { class: 'pl-pie' },
       h('div', { class: 'pl-prog' }, h('span', null, `${listos} de ${emps.length} listos`), h('span', null, listos === emps.length ? 'Todo completo' : `Faltan ${emps.length - listos}`)),
       h('div', { class: 'pl-barra' }, h('div', { style: { width: (emps.length ? 100 * listos / emps.length : 0) + '%' } })),
@@ -220,6 +228,145 @@ export function crearPlanillas(nav) {
     }
     caja.append(h('button', { type: 'button', class: 'pl-mastarea', onclick: () => cambiar(emp, (x) => { x.lineas.push({ tarea: x.lineas[x.lineas.length - 1].tarea, horas: 0 }); }) }, '+ tarea'));
     return caja;
+  }
+  // ---------- 2.36.0 · Mis fincas de hoy (encargados con más de una finca) ----------
+  function fincasDelDia() {
+    const out = [];
+    D.sociedadesDe(datos.empleados, dia).forEach((s) => D.fincasDe(datos.empleados, s, dia).forEach((f) => {
+      const n = D.empleadosDeFinca(datos.empleados, s, f, dia).length; if (n) out.push({ s, f, n });
+    }));
+    return out;
+  }
+  function misFincas() {
+    if (datos.admin || puede('config')) return;
+    const fs = fincasDelDia(); if (fs.length < 2) return;
+    const env = fs.filter((x) => ya(dia, x.s, x.f)).length;
+    const corto = (s) => s.replace(/^(SOC\.|SOCIEDAD)\s+/i, '').replace(/\s+S\.A\.?$/i, '');
+    raiz.append(h('div', { class: 'pl-misf' }, h('b', null, `Mis fincas · ${D.etiquetaDM(dia)}`),
+      ...fs.map((x) => {
+        const enviada = ya(dia, x.s, x.f), act = norm(x.s) === norm(soc) && norm(x.f) === norm(fin);
+        const dd = (draftAll()[D.claveDia(dia, x.s, x.f)]) || {};
+        const nl = Object.keys(dd).length;
+        return h('button', { type: 'button', class: 'pl-misf-f' + (act ? ' act' : ''), onclick: () => { soc = x.s; fin = x.f; db.set(uk('soc'), soc); db.set(uk('finca'), fin); tareaSel = ''; marcas = null; pintar(); } },
+          h('span', { class: 'pl-misf-t' }, h('span', null, x.f), h('small', null, `${corto(x.s)} · ${x.n} ${x.n === 1 ? 'empleado' : 'empleados'}${!enviada && nl ? ` · ${Math.min(nl, x.n)} de ${x.n} listos` : ''}`)),
+          h('span', { class: 'pl-chip ' + (enviada ? 'ok' : 'pend') }, enviada ? '✓ Enviado' : 'Sin enviar ›'));
+      }),
+      h('small', { class: 'pl-misf-pie' }, `${env} de ${fs.length} fincas enviadas`)));
+  }
+  /** Después de enviar: si al encargado le faltan otras fincas ese día, se lo recuerda. */
+  function recordarOtras() {
+    if (datos.admin || puede('config')) return;
+    const falt = fincasDelDia().filter((x) => !ya(dia, x.s, x.f));
+    if (!falt.length) return;
+    const sig = falt[0];
+    dialogo({ titulo: `✓ Enviado: ${fin}`, cuerpo: [h('p', null, `Todavía ${falt.length === 1 ? 'le falta 1 finca' : 'le faltan ' + falt.length + ' fincas'} el ${D.etiquetaDM(dia)}:`),
+      h('div', { class: 'pl-faltan' }, ...falt.map((x) => h('div', null, `${x.f} (${x.s})`)))],
+    botones: [{ texto: 'Después' }, { texto: 'Llenar ' + sig.f, clase: 'primario', onclick: () => { soc = sig.s; fin = sig.f; db.set(uk('soc'), soc); db.set(uk('finca'), fin); tareaSel = ''; marcas = null; pintar(); } }] });
+  }
+
+  // ---------- 2.36.0 · Llenar por tarea ----------
+  const sugDe = (e) => D.horasSugeridas(e.horas);
+  const horasEn = (en, t) => (en && en.lineas ? en.lineas.filter((l) => l.tarea === t).reduce((a, l) => a + (Number(l.horas) || 0), 0) : 0);
+  const conEstado = (en) => en && D.estadoDeEntrada(en) !== 'TRABAJO';
+  function guardarTarea(emp, en) {
+    if (en.inc && en.inc.dia) delete en.inc.dia;
+    guardarEntrada(emp.num, en); quitarWip(emp.num);
+    const t1 = en.lineas.slice().sort((a, b) => b.horas - a.horas).find((l) => l.horas > 0);
+    if (t1) { const ut = db.get(uk('ult_tarea'), {}) || {}; ut[emp.num] = t1.tarea; db.set(uk('ult_tarea'), ut); }
+  }
+  /** Prepara las marcas al elegir una tarea: los que ya la tienen, los que hicieron esa tarea la última vez (sin tarea hoy). */
+  function prepararMarcas(emps, dr) {
+    marcas = {};
+    const ut = db.get(uk('ult_tarea'), {}) || {};
+    emps.forEach((e) => {
+      const en = dr[e.num];
+      if (conEstado(en)) return;
+      const hT = horasEn(en, tareaSel), total = en ? D.totalNormales(en) : 0;
+      if (hT > 0 || (en && en.tareaExtra === tareaSel && en.extras > 0)) marcas[e.num] = { chk: true, horas: hT, extras: en.tareaExtra === tareaSel ? Number(en.extras) || 0 : 0, tenia: true };
+      else if (!en) marcas[e.num] = { chk: ut[e.num] === tareaSel, horas: sugDe(e), extras: 0 };
+      else if (total < sugDe(e)) marcas[e.num] = { chk: false, horas: Math.max(0, sugDe(e) - total), extras: 0, resto: true };
+    });
+  }
+  function pintarPorTarea(emps, dr) {
+    const tareas = tareasAct();
+    const sinTarea = emps.filter((e) => !dr[e.num]);
+    const conEst = emps.filter((e) => conEstado(dr[e.num]));
+    // Tareas ya asignadas hoy
+    const usadas = new Map();
+    emps.forEach((e) => { const en = dr[e.num]; if (!en || conEstado(en)) return; new Set(en.lineas.filter((l) => l.horas > 0).map((l) => l.tarea).concat(en.extras > 0 ? [en.tareaExtra] : [])).forEach((t) => usadas.set(t, (usadas.get(t) || 0) + 1)); });
+    if (usadas.size) raiz.append(h('div', { class: 'pl-hechas' }, ...[...usadas.entries()].map(([t, n]) => h('button', { type: 'button', class: 'pl-hecha' + (t === tareaSel ? ' act' : ''), onclick: () => { tareaSel = t; prepararMarcas(emps, dr); pintar(); } }, `${t} `, h('b', null, `✓ ${n}`), ' ›'))));
+    const selT = h('button', { type: 'button', class: 'pl-tsel' + (tareaSel ? ' on' : ''), onclick: async () => {
+      const v = await elegir('Tarea', tareas.map((t) => ({ etiqueta: t, detalle: usadas.get(t) ? `Ya tiene ${usadas.get(t)}` : '', valor: t })), { vacio: 'Esta finca no tiene tareas en la hoja.' });
+      if (v === undefined) return; tareaSel = v; prepararMarcas(emps, dr); pintar();
+    } }, h('span', null, tareaSel ? `Tarea: ${tareaSel}` : 'Tarea: elegir…'), h('span', { 'aria-hidden': 'true' }, '▾'));
+    raiz.append(selT);
+    if (!tareaSel) {
+      raiz.append(h('p', { class: 'pl-faltan-t' + (sinTarea.length ? '' : ' ok') }, sinTarea.length ? `${sinTarea.length} ${sinTarea.length === 1 ? 'empleado' : 'empleados'} sin tarea. Elija una tarea arriba y marque a quiénes.` : '✓ Todos tienen tarea o estado.'));
+      sinTarea.forEach((e) => raiz.append(filaSimple(e, null)));
+      if (conEst.length) { raiz.append(h('p', { class: 'pl-sub' }, 'Con estado del día')); conEst.forEach((e) => raiz.append(filaSimple(e, dr[e.num]))); }
+      raiz.append(h('button', { type: 'button', class: 'pl-modo', onclick: () => { modo = 'persona'; db.set(uk('modo'), modo); pintar(); } }, 'Ver por persona ›'));
+      return;
+    }
+    if (!marcas) prepararMarcas(emps, dr);
+    const ya1 = emps.filter((e) => marcas[e.num] && marcas[e.num].tenia);
+    const libres = emps.filter((e) => marcas[e.num] && !marcas[e.num].tenia);
+    const otros = emps.filter((e) => dr[e.num] && !conEstado(dr[e.num]) && !marcas[e.num]);
+    const n = Object.values(marcas).filter((m) => m.chk).length;
+    const todos = libres.length && libres.every((e) => marcas[e.num].chk);
+    raiz.append(h('div', { class: 'pl-tcab' }, h('button', { type: 'button', class: 'pl-link', onclick: () => { libres.forEach((e) => { marcas[e.num].chk = !todos; }); pintar(); } }, todos ? 'Desmarcar todos' : 'Marcar todos'), h('span', null, 'Horas · Extras')));
+    if (ya1.length) { raiz.append(h('p', { class: 'pl-sub' }, `Ya en ${tareaSel}`)); ya1.forEach((e) => raiz.append(filaMarca(e))); }
+    if (libres.length) { raiz.append(h('p', { class: 'pl-sub' }, 'Sin tarea')); libres.forEach((e) => raiz.append(filaMarca(e))); }
+    if (!ya1.length && !libres.length) raiz.append(h('p', { class: 'pl-faltan-t ok' }, 'No quedan empleados sin tarea.'));
+    if (otros.length) {
+      raiz.append(h('p', { class: 'pl-sub' }, 'Ya con otra tarea (toque para pasarlo a esta)'));
+      otros.forEach((e) => { const en = dr[e.num]; raiz.append(h('button', { type: 'button', class: 'pl-mfila otro', onclick: () => moverA(e, en, emps) }, h('span', { class: 'pl-mn' }, `${e.num} · ${e.nombre}`, h('small', null, en.lineas.filter((l) => l.horas > 0).map((l) => `${l.tarea} ${fmtCant(l.horas)} h`).join(' · '))), h('span', { class: 'pl-mflecha' }, '›'))); });
+    }
+    raiz.append(h('div', { class: 'pl-tbot' },
+      h('button', { type: 'button', class: 'btn-texto', onclick: () => { tareaSel = ''; marcas = null; pintar(); } }, 'Cancelar'),
+      h('button', { type: 'button', class: 'btn-texto primario', onclick: () => aplicarTarea(emps) }, `OK · ${n} a ${D.codigoTarea(tareaSel) ? tareaSel.replace(/^\d+-/, '') : tareaSel}`)));
+  }
+  function filaSimple(e, en) {
+    return h('div', { class: 'pl-mfila' }, h('span', { class: 'pl-mn' }, `${e.num} · ${e.nombre}${en && en.nota ? ' *' : ''}`, en ? h('small', null, detalleEntrada(en).split('\n')[0]) : null),
+      h('button', { type: 'button', class: 'pl-link', onclick: () => editar(e, en || undefined) }, 'Estado ›'));
+  }
+  function filaMarca(e) {
+    const m = marcas[e.num];
+    const chk = h('button', { type: 'button', class: 'pl-chk' + (m.chk ? ' on' : ''), role: 'checkbox', 'aria-checked': String(m.chk), 'aria-label': 'Marcar ' + e.nombre, onclick: () => { m.chk = !m.chk; pintar(); } }, m.chk ? '✓' : '');
+    const fila = h('div', { class: 'pl-mfila' + (m.chk ? ' on' : '') }, chk,
+      h('button', { type: 'button', class: 'pl-mn', onclick: () => { m.chk = !m.chk; pintar(); } }, `${e.num} · ${e.nombre}`, m.resto ? h('small', null, `Le faltan ${fmtCant(m.horas)} h para la jornada`) : null));
+    if (m.chk) fila.append(h('div', { class: 'pl-mctl' }, stepper(m.horas, 1, 'horas', (v) => { m.horas = v; pintar(); }), stepper(m.extras, 0.5, 'horas extra', (v) => { m.extras = v; pintar(); })));
+    else fila.append(h('button', { type: 'button', class: 'pl-link', onclick: () => editar(e) }, 'Estado ›'));
+    return fila;
+  }
+  function aplicarTarea(emps) {
+    const dr = borradorConInc(emps); let n = 0; const cambios = [];
+    for (const e of emps) {
+      const m = marcas[e.num]; if (!m) continue;
+      if (!m.chk && !m.tenia) continue;
+      const en = dr[e.num] ? copia(dr[e.num]) : { estadoDia: 'TRABAJO', lineas: [], extras: 0, tareaExtra: '', nota: (wipDia()[e.num] || {}).nota || '', inc: null };
+      en.lineas = en.lineas.filter((l) => l.tarea !== tareaSel && l.horas > 0);
+      if (en.tareaExtra === tareaSel) { en.extras = 0; en.tareaExtra = ''; }
+      if (m.chk) {
+        en.lineas.push({ tarea: tareaSel, horas: m.horas });
+        if (m.extras > 0) { en.extras = m.extras; en.tareaExtra = tareaSel; }
+        if (!(m.horas > 0) && !(m.extras > 0)) { toast(`${e.nombre}: póngale horas o desmárquelo.`, 4000); return; }
+      }
+      const err = D.validarEntrada(en);
+      if (err) { toast(`${e.nombre}: ${err}`, 5000); return; }
+      cambios.push({ e, en, quitar: !en.lineas.length && !(en.extras > 0) }); if (m.chk) n++;
+    }
+    cambios.forEach((c) => (c.quitar ? quitarEntrada(c.e.num) : guardarTarea(c.e, c.en)));
+    toast(`${tareaSel}: ${n} ${n === 1 ? 'empleado' : 'empleados'}.`);
+    tareaSel = ''; marcas = null; pintar();
+  }
+  function moverA(e, en, emps) {
+    const antes = en.lineas.filter((l) => l.horas > 0).map((l) => l.tarea);
+    const total = D.totalNormales(en);
+    dialogo({ titulo: 'Cambiar de tarea', cuerpo: [h('p', null, `¿Pasar a ${e.nombre} de ${antes.join(' y ') || 'su tarea'} a ${tareaSel}?`), h('p', { class: 'nota' }, `Queda con ${fmtCant(total)} h en ${tareaSel}${en.extras > 0 ? ` y ${fmtCant(en.extras)} h extra` : ''}.`)],
+      botones: [{ texto: 'No' }, { texto: 'Sí, pasarlo', clase: 'primario', onclick: () => {
+        const nv = copia(en); nv.lineas = [{ tarea: tareaSel, horas: total }]; if (nv.extras > 0) nv.tareaExtra = tareaSel;
+        guardarTarea(e, nv); marcas[e.num] = { chk: true, horas: total, extras: nv.extras > 0 ? Number(nv.extras) : 0, tenia: true }; pintar();
+      } }] });
   }
   function pieSemanal(hay) {
     const bs = [];
@@ -357,7 +504,9 @@ export function crearPlanillas(nav) {
       const d = draftAll(); delete d[k]; db.set(uk('draft'), d);
       const w = wipAll(); delete w[k]; db.set(uk('wip'), w);
       toast('Día enviado. Queda bloqueado.', 4000);
+      tareaSel = ''; marcas = null;
       pintar();
+      setTimeout(recordarOtras, 400);
     } }] });
   }
 

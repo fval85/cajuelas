@@ -3,7 +3,7 @@
 import { h, clear, toast, VERSION } from './util.js';
 import { banda, icono } from './ui.js';
 import { ordenInicio } from './nav_barra.js';
-import { saldoPendienteHoy, planillasPendientesHoy, planillasAtrasadas } from './avisos.js';
+import { saldoPendienteHoy, planillasPendientesHoy, planillasAtrasadas, planillasHoy } from './avisos.js';
 import * as PD from './planillas_data.js';
 import { pendientes } from './sync.js';
 
@@ -18,7 +18,7 @@ export function crearInicio(nav) {
     if (k === 'registro') c = n((p) => !p.formato || !['recibo', 'boleto', 'planilla'].includes(p.formato));
     else if (k === 'diario') c = n((p) => p.formato === 'recibo');
     else if (k === 'boletos') { c = n((p) => p.formato === 'boleto'); if (!c && saldoPendienteHoy()) return 'Falta el saldo'; }
-    else if (k === 'planillas') { c = n((p) => p.formato === 'planilla'); const nd = new Set(atr.flatMap((a) => a.dias)).size; if (!c && nd) return nd === 1 ? 'Falta 1 día' : `Faltan ${nd} días`; if (!c && plan.length) return 'Falta enviar hoy'; }
+    else if (k === 'planillas') { c = n((p) => p.formato === 'planilla'); const nd = new Set(atr.flatMap((a) => a.dias)).size; if (!c && nd) return nd === 1 ? 'Falta 1 día' : `Faltan ${nd} días`; const ph = planillasHoy(); if (!c && ph.total > 1 && ph.enviadas < ph.total) return `${ph.enviadas} de ${ph.total} fincas`; if (!c && plan.length) return 'Falta enviar hoy'; }
     if (c) txt = `${c} sin enviar`;
     return txt;
   }

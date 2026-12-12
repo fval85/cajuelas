@@ -39,6 +39,24 @@ export function planillasPendientesHoy() {
   return out;
 }
 
+/** 2.36.0 · Fincas de hoy del encargado y cuántas ya envió (para «1 de 3 fincas» en el Inicio, todo el día). */
+export function planillasHoy() {
+  if (!puede('planillas') || puede('config')) return { total: 0, enviadas: 0 };
+  const u = normalizar(nombreUsuario() || '_');
+  const datos = db.get('pl_datos_' + u, null);
+  if (!datos || !Array.isArray(datos.empleados) || !datos.empleados.length) return { total: 0, enviadas: 0 };
+  const hoy = diaHoy(), env = db.get('pl_enviados_' + u, {}) || {}, cola = pendientes();
+  let total = 0, enviadas = 0;
+  D.sociedadesDe(datos.empleados, hoy).forEach((s) => D.fincasDe(datos.empleados, s, hoy).forEach((f) => {
+    if (!D.empleadosDeFinca(datos.empleados, s, f, hoy).length) return;
+    total++;
+    const k = D.claveDia(hoy, s, f);
+    if ((datos.registros || []).some((r) => r.dia === hoy && eq(r.sociedad, s) && eq(r.finca, f) && r.estado !== 'ANULADO') || !!env[k]
+      || cola.some((p) => p.formato === 'planilla' && D.claveDia(p.dia, p.sociedad, p.finca) === k)) enviadas++;
+  }));
+  return { total, enviadas };
+}
+
 /** Fincas del encargado con días anteriores (hasta 3 atrás) sin enviar; se avisa apenas abre la app, sin esperar a las 3:00 pm. */
 export function planillasAtrasadas() {
   if (!puede('planillas') || puede('config')) return [];

@@ -1,5 +1,12 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.36.0', t: [
+    'Planillas por tarea: elija la tarea (por ejemplo HERBICIDAS), marque con ✓ a quiénes la hicieron, ajuste horas y extras y toque OK: quedan listos. Luego elija otra tarea y solo salen los que faltan.',
+    'Se marcan solos los que hicieron esa misma tarea la última vez. Si a alguien le pone menos horas que su jornada, sigue apareciendo con las horas que le faltan.',
+    'Para corregir: toque la tarea ya hecha (ej. «7-HERBICIDAS ✓ 4 ›») para agregar o quitar personas; a quien ya tiene otra tarea se le puede pasar con un toque.',
+    'Incapacidad, vacaciones, permiso o ausente: con «Estado ›» en cada persona. La lista de antes sigue en «Ver por persona».',
+    'Encargados con varias fincas: arriba sale «Mis fincas» con cada finca y si ya se envió; al enviar una, la app recuerda las que faltan. En el Inicio: «1 de 3 fincas».'
+  ] },
   { v: '2.35.1', t: [
     'Planillas: los avisos de días sin enviar arrancan desde el viernes 11/12/2026. Ya no se avisan los días de la semana anterior a esa fecha (se pueden seguir llenando a mano si están dentro de los 3 días).'
   ] },
