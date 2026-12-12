@@ -1,5 +1,8 @@
 // Novedades de cada versión (se muestran en Ajustes > Novedades de la versión).
 export const NOVEDADES = [
+  { v: '2.35.1', t: [
+    'Planillas: los avisos de días sin enviar arrancan desde el viernes 11/12/2026. Ya no se avisan los días de la semana anterior a esa fecha (se pueden seguir llenando a mano si están dentro de los 3 días).'
+  ] },
   { v: '2.35.0', t: [
     'Reportes › nueva tarjeta «Planillas · administración» (solo administradores), con periodo (esta semana, semana anterior, este mes, mes anterior o toda la cosecha), sociedad y finca.',
     'Costos por tarea: cuánto costó cada tarea (horas × valor hora + extras × valor hora × 1,5), con horas, extras y % del total. PDF y Excel (el Excel trae también el detalle por sociedad y finca).',

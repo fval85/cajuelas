@@ -120,7 +120,9 @@ export function diasElegibles(hoy) {
   return out.sort();
 }
 /** Los 3 días anteriores a hoy (del más viejo al más reciente): los que se revisan para avisar. */
-export const diasDeAviso = (hoy) => Array.from({ length: VENTANA_ATRAS }, (_, i) => sumarDias(hoy, -(VENTANA_ATRAS - i)));
+/** 2.35.1: punto de arranque de los avisos. Los días anteriores nunca se avisan (se limpió la semana vieja). */
+export const AVISOS_DESDE = '2026-12-11';
+export const diasDeAviso = (hoy) => Array.from({ length: VENTANA_ATRAS }, (_, i) => sumarDias(hoy, -(VENTANA_ATRAS - i))).filter((d) => d >= AVISOS_DESDE);
 export const enviadoEn = (registros, dia, soc, fin) => (registros || []).some((r) => r.dia === dia && normalizar(r.sociedad) === normalizar(soc) && normalizar(r.finca) === normalizar(fin) && r.estado !== 'ANULADO');
 /** Un domingo solo se avisa si la finca envió alguno de los 2 domingos anteriores (época de cosecha). */
 export function trabajoDomingos(ctx, soc, fin, dia) {
